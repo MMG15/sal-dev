@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
+import { Alert, Badge, Button, Group, Modal, Paper, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core'
+import { IconEdit, IconPlus } from '@tabler/icons-react'
 import { apiFetch } from '../../lib/api'
-import styles from './AnalisisPage.module.css'
 
 interface Grupo {
   idGrupo: number
@@ -11,6 +12,8 @@ interface Grupo {
   norma: string | null
   cantidadMuestra: string | null
 }
+
+const COLOR_AREA: Record<string, string> = { MIC: 'blue', FQ: 'violet' }
 
 export default function GruposTab() {
   const [grupos, setGrupos] = useState<Grupo[]>([])
@@ -113,163 +116,124 @@ export default function GruposTab() {
   }
 
   return (
-    <div>
-      <div className={styles.cabecera}>
+    <Stack gap="md">
+      <Group justify="space-between" align="flex-start">
         <div>
-          <h1 className={styles.titulo}>Matrices de análisis</h1>
-          <p className={styles.subtitulo}>
-            Agrupan análisis relacionados (ej. "Microbiológicos de agua"). Acá se completa qué norma rigen, el tipo de muestra y la cantidad requerida.
-          </p>
+          <Title order={3} fw={600}>Matrices de análisis</Title>
+          <Text c="dimmed" size="sm">Agrupan análisis relacionados (ej. "Microbiológicos de agua"). Acá se completa qué norma rigen, el tipo de muestra y la cantidad requerida.</Text>
         </div>
-        <button className={styles.btnPrimario} onClick={abrirNueva}>+ Nueva matriz</button>
-      </div>
+        <Button leftSection={<IconPlus size={16} />} onClick={abrirNueva}>Nueva matriz</Button>
+      </Group>
 
-      {errorCarga && <p className={styles.errorModal}>{errorCarga}</p>}
+      {errorCarga && <Alert color="red" variant="light">{errorCarga}</Alert>}
 
       {cargando ? (
-        <div className={styles.cargando}>Cargando…</div>
+        <Text c="dimmed">Cargando…</Text>
       ) : grupos.length === 0 ? (
-        <div className={styles.vacio}>Todavía no hay matrices cargadas.</div>
+        <Text c="dimmed">Todavía no hay matrices cargadas.</Text>
       ) : (
-        <div className={styles.tablaWrap}>
-          <table className={styles.tabla}>
-            <thead>
-              <tr>
-                <th>Matriz</th>
-                <th>Área</th>
-                <th>Tipo de muestra</th>
-                <th>Norma</th>
-                <th>Cantidad de muestra</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
+        <Paper withBorder radius="md" style={{ overflowX: 'auto' }}>
+          <Table verticalSpacing="sm" horizontalSpacing="md" highlightOnHover styles={{ th: { fontSize: 13, fontWeight: 600 } }}>
+            <Table.Thead style={{ background: 'var(--mantine-color-gray-0)' }}>
+              <Table.Tr>
+                <Table.Th>Matriz</Table.Th>
+                <Table.Th>Área</Table.Th>
+                <Table.Th>Tipo de muestra</Table.Th>
+                <Table.Th>Norma</Table.Th>
+                <Table.Th>Cantidad de muestra</Table.Th>
+                <Table.Th ta="right">Acciones</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {grupos.map(g => (
-                <tr key={g.idGrupo}>
-                  <td>{g.codigoAgrupador}</td>
-                  <td>
-                    <span className={`${styles.areaTag} ${g.area === 'MIC' ? styles.areaMic : styles.areaFq}`}>
-                      {g.area}
-                    </span>
-                  </td>
-                  <td className={styles.tdGrupo}>{g.tipoMuestra ?? <span className={styles.sinDato}>—</span>}</td>
-                  <td className={styles.tdReferencia}>{g.norma ?? <span className={styles.sinDato}>—</span>}</td>
-                  <td className={styles.tdReferencia}>{g.cantidadMuestra ?? <span className={styles.sinDato}>—</span>}</td>
-                  <td className={styles.tdAcciones}>
-                    <button className={styles.btnEditar} onClick={() => abrirEditar(g)}>Editar</button>
-                  </td>
-                </tr>
+                <Table.Tr key={g.idGrupo}>
+                  <Table.Td fw={500}>{g.codigoAgrupador}</Table.Td>
+                  <Table.Td><Badge size="sm" color={COLOR_AREA[g.area]}>{g.area}</Badge></Table.Td>
+                  <Table.Td><Text size="sm" c={g.tipoMuestra ? undefined : 'dimmed'}>{g.tipoMuestra ?? '—'}</Text></Table.Td>
+                  <Table.Td><Text size="sm" c={g.norma ? undefined : 'dimmed'}>{g.norma ?? '—'}</Text></Table.Td>
+                  <Table.Td><Text size="sm" c={g.cantidadMuestra ? undefined : 'dimmed'}>{g.cantidadMuestra ?? '—'}</Text></Table.Td>
+                  <Table.Td ta="right">
+                    <Button size="xs" variant="subtle" leftSection={<IconEdit size={14} />} onClick={() => abrirEditar(g)}>Editar</Button>
+                  </Table.Td>
+                </Table.Tr>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </Table.Tbody>
+          </Table>
+        </Paper>
       )}
 
       {creando && (
-        <div className={styles.overlay}>
-          <div className={styles.modal}>
-            <div className={styles.modalHeader}>
-              <h2 className={styles.modalTitulo}>Nueva matriz</h2>
-              <button className={styles.btnCerrar} onClick={() => setCreando(false)}>✕</button>
-            </div>
-            <div className={styles.modalBody}>
-              <div className={styles.campo}>
-                <label>Matriz *</label>
-                <input
-                  placeholder="Ej: Composición proximal"
-                  value={formNueva.codigoAgrupador}
-                  onChange={e => setFormNueva(f => ({ ...f, codigoAgrupador: e.target.value }))}
-                />
-              </div>
-              <div className={styles.campo}>
-                <label>Área *</label>
-                <select
-                  value={formNueva.area}
-                  onChange={e => setFormNueva(f => ({ ...f, area: e.target.value }))}
-                >
-                  <option value="MIC">MIC</option>
-                  <option value="FQ">FQ</option>
-                </select>
-              </div>
-              <div className={styles.campo}>
-                <label>Tipo de muestra</label>
-                <input
-                  placeholder="Ej: Agua, Alimentos, Ambiente"
-                  value={formNueva.tipoMuestra}
-                  onChange={e => setFormNueva(f => ({ ...f, tipoMuestra: e.target.value }))}
-                />
-              </div>
-              <div className={styles.campo}>
-                <label>Norma / referencia</label>
-                <input
-                  placeholder="Ej: C.A.A. art. N° 982"
-                  value={formNueva.norma}
-                  onChange={e => setFormNueva(f => ({ ...f, norma: e.target.value }))}
-                />
-              </div>
-              <div className={styles.campo}>
-                <label>Cantidad de muestra requerida</label>
-                <input
-                  placeholder="Ej: 400mL en envase estéril"
-                  value={formNueva.cantidadMuestra}
-                  onChange={e => setFormNueva(f => ({ ...f, cantidadMuestra: e.target.value }))}
-                />
-              </div>
-              {errorNueva && <p className={styles.errorModal}>{errorNueva}</p>}
-            </div>
-            <div className={styles.modalFooter}>
-              <button className={styles.btnSecundario} onClick={() => setCreando(false)}>Cancelar</button>
-              <button className={styles.btnPrimario} onClick={guardarNueva} disabled={guardandoNueva}>
-                {guardandoNueva ? 'Creando...' : 'Crear matriz'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <Modal opened onClose={() => setCreando(false)} title="Nueva matriz" centered size="md">
+          <Stack gap="md">
+            <TextInput
+              label="Matriz *"
+              placeholder="Ej: Composición proximal"
+              value={formNueva.codigoAgrupador}
+              onChange={e => setFormNueva(f => ({ ...f, codigoAgrupador: e.currentTarget.value }))}
+            />
+            <Select
+              label="Área *"
+              data={[{ value: 'MIC', label: 'MIC' }, { value: 'FQ', label: 'FQ' }]}
+              value={formNueva.area}
+              onChange={v => setFormNueva(f => ({ ...f, area: v ?? 'MIC' }))}
+              allowDeselect={false}
+            />
+            <TextInput
+              label="Tipo de muestra"
+              placeholder="Ej: Agua, Alimentos, Ambiente"
+              value={formNueva.tipoMuestra}
+              onChange={e => setFormNueva(f => ({ ...f, tipoMuestra: e.currentTarget.value }))}
+            />
+            <TextInput
+              label="Norma / referencia"
+              placeholder="Ej: C.A.A. art. N° 982"
+              value={formNueva.norma}
+              onChange={e => setFormNueva(f => ({ ...f, norma: e.currentTarget.value }))}
+            />
+            <TextInput
+              label="Cantidad de muestra requerida"
+              placeholder="Ej: 400mL en envase estéril"
+              value={formNueva.cantidadMuestra}
+              onChange={e => setFormNueva(f => ({ ...f, cantidadMuestra: e.currentTarget.value }))}
+            />
+            {errorNueva && <Alert color="red" variant="light">{errorNueva}</Alert>}
+            <Group justify="flex-end">
+              <Button variant="default" onClick={() => setCreando(false)}>Cancelar</Button>
+              <Button onClick={guardarNueva} loading={guardandoNueva}>Crear matriz</Button>
+            </Group>
+          </Stack>
+        </Modal>
       )}
 
       {editando && (
-        <div className={styles.overlay}>
-          <div className={styles.modal}>
-            <div className={styles.modalHeader}>
-              <h2 className={styles.modalTitulo}>Editar matriz — {editando.codigoAgrupador}</h2>
-              <button className={styles.btnCerrar} onClick={() => setEditando(null)}>✕</button>
-            </div>
-            <div className={styles.modalBody}>
-              <div className={styles.campo}>
-                <label>Tipo de muestra</label>
-                <input
-                  placeholder="Ej: Agua, Alimentos, Ambiente"
-                  value={form.tipoMuestra}
-                  onChange={e => setForm(f => ({ ...f, tipoMuestra: e.target.value }))}
-                />
-              </div>
-              <div className={styles.campo}>
-                <label>Norma / referencia</label>
-                <input
-                  placeholder="Ej: C.A.A. art. N° 982"
-                  value={form.norma}
-                  onChange={e => setForm(f => ({ ...f, norma: e.target.value }))}
-                />
-              </div>
-              <div className={styles.campo}>
-                <label>Cantidad de muestra requerida</label>
-                <input
-                  placeholder="Ej: 400mL en envase estéril"
-                  value={form.cantidadMuestra}
-                  onChange={e => setForm(f => ({ ...f, cantidadMuestra: e.target.value }))}
-                />
-              </div>
-              {error && <p className={styles.errorModal}>{error}</p>}
-            </div>
-            <div className={styles.modalFooter}>
-              <button className={styles.btnSecundario} onClick={() => setEditando(null)}>Cancelar</button>
-              <button className={styles.btnPrimario} onClick={guardar} disabled={guardando}>
-                {guardando ? 'Guardando...' : 'Guardar cambios'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <Modal opened onClose={() => setEditando(null)} title={`Editar matriz — ${editando.codigoAgrupador}`} centered size="md">
+          <Stack gap="md">
+            <TextInput
+              label="Tipo de muestra"
+              placeholder="Ej: Agua, Alimentos, Ambiente"
+              value={form.tipoMuestra}
+              onChange={e => setForm(f => ({ ...f, tipoMuestra: e.currentTarget.value }))}
+            />
+            <TextInput
+              label="Norma / referencia"
+              placeholder="Ej: C.A.A. art. N° 982"
+              value={form.norma}
+              onChange={e => setForm(f => ({ ...f, norma: e.currentTarget.value }))}
+            />
+            <TextInput
+              label="Cantidad de muestra requerida"
+              placeholder="Ej: 400mL en envase estéril"
+              value={form.cantidadMuestra}
+              onChange={e => setForm(f => ({ ...f, cantidadMuestra: e.currentTarget.value }))}
+            />
+            {error && <Alert color="red" variant="light">{error}</Alert>}
+            <Group justify="flex-end">
+              <Button variant="default" onClick={() => setEditando(null)}>Cancelar</Button>
+              <Button onClick={guardar} loading={guardando}>Guardar cambios</Button>
+            </Group>
+          </Stack>
+        </Modal>
       )}
-    </div>
+    </Stack>
   )
 }

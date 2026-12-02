@@ -1,9 +1,13 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
+import {
+  ActionIcon, Alert, Badge, Button, Checkbox, Chip, Group, Modal, NumberInput,
+  Paper, Select, Stack, Table, Tabs, Text, TextInput, Textarea, Title,
+} from '@mantine/core'
+import { IconEdit, IconFlask, IconPlus, IconSearch, IconTrash } from '@tabler/icons-react'
 import { apiFetch } from '../../lib/api'
 import PaquetesTab from './PaquetesTab'
 import GruposTab from './GruposTab'
 import MetodosTab from './MetodosTab'
-import styles from './AnalisisPage.module.css'
 
 interface AnalisisItem {
   idAnalisis: number
@@ -40,31 +44,32 @@ interface MetodoOpcion {
 type FiltroArea = 'todas' | 'MIC' | 'FQ'
 type FiltroEstado = 'todos' | 'activos' | 'inactivos'
 
+const COLOR_AREA: Record<string, string> = { MIC: 'blue', FQ: 'violet' }
+
 export default function AnalisisPage() {
-  const [pestana, setPestana] = useState<'catalogo' | 'paquetes' | 'categorias' | 'metodos'>('catalogo')
+  const [pestana, setPestana] = useState<string | null>('catalogo')
 
   return (
-    <div className={styles.root}>
-      <div className={styles.pestanas}>
-        <button className={`${styles.pestana} ${pestana === 'catalogo' ? styles.pestanaActiva : ''}`} onClick={() => setPestana('catalogo')}>
-          Catálogo
-        </button>
-        <button className={`${styles.pestana} ${pestana === 'paquetes' ? styles.pestanaActiva : ''}`} onClick={() => setPestana('paquetes')}>
-          Paquetes
-        </button>
-        <button className={`${styles.pestana} ${pestana === 'categorias' ? styles.pestanaActiva : ''}`} onClick={() => setPestana('categorias')}>
-          Matriz
-        </button>
-        <button className={`${styles.pestana} ${pestana === 'metodos' ? styles.pestanaActiva : ''}`} onClick={() => setPestana('metodos')}>
-          Métodos
-        </button>
-      </div>
+    <Stack gap="lg" p="xl" h="100%" style={{ overflowY: 'auto' }}>
+      <Group gap={10}>
+        <IconFlask size={26} />
+        <Title order={2} fw={600}>Análisis</Title>
+      </Group>
 
-      {pestana === 'catalogo' && <CatalogoAnalisisTab />}
-      {pestana === 'paquetes' && <PaquetesTab />}
-      {pestana === 'categorias' && <GruposTab />}
-      {pestana === 'metodos' && <MetodosTab />}
-    </div>
+      <Tabs value={pestana} onChange={setPestana} keepMounted={false}>
+        <Tabs.List>
+          <Tabs.Tab value="catalogo">Catálogo</Tabs.Tab>
+          <Tabs.Tab value="paquetes">Paquetes</Tabs.Tab>
+          <Tabs.Tab value="categorias">Matriz</Tabs.Tab>
+          <Tabs.Tab value="metodos">Métodos</Tabs.Tab>
+        </Tabs.List>
+
+        <Tabs.Panel value="catalogo" pt="lg"><CatalogoAnalisisTab /></Tabs.Panel>
+        <Tabs.Panel value="paquetes" pt="lg"><PaquetesTab /></Tabs.Panel>
+        <Tabs.Panel value="categorias" pt="lg"><GruposTab /></Tabs.Panel>
+        <Tabs.Panel value="metodos" pt="lg"><MetodosTab /></Tabs.Panel>
+      </Tabs>
+    </Stack>
   )
 }
 
@@ -89,10 +94,10 @@ function CatalogoAnalisisTab() {
     codigo: '',
     nombre: '',
     area: 'MIC',
-    precioUsd: '',
+    precioUsd: '' as number | '',
     unidad: '',
-    rangoMin: '',
-    rangoMax: '',
+    rangoMin: '' as number | '',
+    rangoMax: '' as number | '',
     valorEsperado: '',
     idMetodo: 0,
     tercerizado: false,
@@ -158,10 +163,10 @@ function CatalogoAnalisisTab() {
       codigo: item.codigo,
       nombre: item.nombre,
       area: item.area,
-      precioUsd: String(item.precioUsd),
+      precioUsd: item.precioUsd,
       unidad: item.unidad ?? '',
-      rangoMin: item.rangoMin?.toString() ?? '',
-      rangoMax: item.rangoMax?.toString() ?? '',
+      rangoMin: item.rangoMin ?? '',
+      rangoMax: item.rangoMax ?? '',
       valorEsperado: item.valorEsperado ?? '',
       idMetodo: item.metodo?.idMetodo ?? 0,
       tercerizado: item.tercerizado,
@@ -176,7 +181,7 @@ function CatalogoAnalisisTab() {
 
   async function guardar() {
     setError('')
-    if (!form.codigo.trim() || !form.nombre.trim() || !form.precioUsd) {
+    if (!form.codigo.trim() || !form.nombre.trim() || form.precioUsd === '') {
       setError('Completá todos los campos obligatorios.')
       return
     }
@@ -192,10 +197,10 @@ function CatalogoAnalisisTab() {
         codigo: form.codigo,
         nombre: form.nombre,
         area: form.area,
-        precioUsd: parseFloat(form.precioUsd),
+        precioUsd: Number(form.precioUsd),
         unidad: form.unidad.trim() || null,
-        rangoMin: tipoReferencia === 'rango' && form.rangoMin ? parseFloat(form.rangoMin) : null,
-        rangoMax: tipoReferencia === 'rango' && form.rangoMax ? parseFloat(form.rangoMax) : null,
+        rangoMin: tipoReferencia === 'rango' && form.rangoMin !== '' ? Number(form.rangoMin) : null,
+        rangoMax: tipoReferencia === 'rango' && form.rangoMax !== '' ? Number(form.rangoMax) : null,
         valorEsperado: tipoReferencia === 'esperado' ? form.valorEsperado.trim() || null : null,
         idMetodo: form.idMetodo || null,
         tercerizado: form.tercerizado,
@@ -241,339 +246,239 @@ function CatalogoAnalisisTab() {
   const totalActivos = analisis.filter(a => a.activo).length
 
   return (
-    <div>
-      <div className={styles.cabecera}>
+    <Stack gap="md">
+      <Group justify="space-between" align="flex-start">
         <div>
-          <h1 className={styles.titulo}>Catálogo de análisis</h1>
-          <p className={styles.subtitulo}>
-            {cargando ? 'Cargando…' : `${totalActivos} activos de ${analisis.length} en total`}
-          </p>
+          <Title order={3} fw={600}>Catálogo de análisis</Title>
+          <Text c="dimmed" size="sm">{cargando ? 'Cargando…' : `${totalActivos} activos de ${analisis.length} en total`}</Text>
         </div>
-        <button className={styles.btnPrimario} onClick={abrirCrear}>+ Nuevo análisis</button>
-      </div>
+        <Button leftSection={<IconPlus size={16} />} onClick={abrirCrear}>Nuevo análisis</Button>
+      </Group>
 
-      <div className={styles.controles}>
-        <div className={styles.tabs}>
-          {(['todas', 'MIC', 'FQ'] as FiltroArea[]).map(a => (
-            <button
-              key={a}
-              className={`${styles.tab} ${filtroArea === a ? styles.tabActivo : ''}`}
-              onClick={() => setFiltroArea(a)}
-            >
-              {a === 'todas' ? 'Todas las áreas' : a}
-            </button>
-          ))}
-        </div>
-        <input
-          className={styles.buscador}
-          placeholder="Buscar por código, nombre o grupo..."
+      <Group>
+        <Chip.Group value={filtroArea} onChange={v => setFiltroArea((v as FiltroArea) || 'todas')}>
+          <Group gap={6}>
+            <Chip value="todas" variant="filled">Todas las áreas</Chip>
+            <Chip value="MIC" variant="filled" color="blue">MIC</Chip>
+            <Chip value="FQ" variant="filled" color="violet">FQ</Chip>
+          </Group>
+        </Chip.Group>
+        <TextInput
+          style={{ flex: 1 }}
+          leftSection={<IconSearch size={16} />}
+          placeholder="Buscar por código, nombre o matriz..."
           value={busqueda}
-          onChange={e => setBusqueda(e.target.value)}
+          onChange={e => setBusqueda(e.currentTarget.value)}
         />
-        <select
-          className={styles.selectEstado}
+        <Select
+          w={180}
+          data={[
+            { value: 'todos', label: 'Todos los estados' },
+            { value: 'activos', label: 'Solo activos' },
+            { value: 'inactivos', label: 'Solo inactivos' },
+          ]}
           value={filtroEstado}
-          onChange={e => setFiltroEstado(e.target.value as FiltroEstado)}
-        >
-          <option value="todos">Todos los estados</option>
-          <option value="activos">Solo activos</option>
-          <option value="inactivos">Solo inactivos</option>
-        </select>
-      </div>
+          onChange={v => setFiltroEstado((v as FiltroEstado) || 'todos')}
+          allowDeselect={false}
+        />
+      </Group>
 
-      {errorCarga && <p className={styles.errorModal}>{errorCarga}</p>}
+      {errorCarga && <Alert color="red" variant="light">{errorCarga}</Alert>}
 
       {cargando ? (
-        <div className={styles.cargando}>Cargando...</div>
+        <Text c="dimmed">Cargando...</Text>
       ) : listaFiltrada.length === 0 ? (
-        <div className={styles.vacio}>
-          {busqueda || filtroArea !== 'todas' || filtroEstado !== 'todos'
-            ? 'Sin resultados para ese filtro.'
-            : 'Todavía no hay análisis cargados.'}
-        </div>
+        <Text c="dimmed">
+          {busqueda || filtroArea !== 'todas' || filtroEstado !== 'todos' ? 'Sin resultados para ese filtro.' : 'Todavía no hay análisis cargados.'}
+        </Text>
       ) : (
-        <div className={styles.tablaWrap}>
-          <table className={styles.tabla}>
-            <thead>
-              <tr>
-                <th>Código</th>
-                <th>Nombre</th>
-                <th>Área</th>
-                <th>Matriz</th>
-                <th>Precio USD</th>
-                <th>Referencia</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
+        <Paper withBorder radius="md" style={{ overflowX: 'auto' }}>
+          <Table verticalSpacing="sm" horizontalSpacing="md" highlightOnHover styles={{ th: { fontSize: 13, fontWeight: 600 } }}>
+            <Table.Thead style={{ background: 'var(--mantine-color-gray-0)' }}>
+              <Table.Tr>
+                <Table.Th>Código</Table.Th>
+                <Table.Th>Nombre</Table.Th>
+                <Table.Th>Área</Table.Th>
+                <Table.Th>Matriz</Table.Th>
+                <Table.Th ta="right">Precio USD</Table.Th>
+                <Table.Th>Referencia</Table.Th>
+                <Table.Th>Estado</Table.Th>
+                <Table.Th ta="right">Acciones</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {listaFiltrada.map(a => (
-                <tr key={a.idAnalisis} className={a.activo ? '' : styles.filaInactiva}>
-                  <td className={styles.tdCodigo}>{a.codigo}</td>
-                  <td title={a.metodo?.nombre ?? undefined}>
-                    {a.nombre}
-                    {a.tercerizado && <span className={styles.tagTercerizado}>Tercerizado</span>}
-                  </td>
-                  <td>
-                    <span className={`${styles.areaTag} ${a.area === 'MIC' ? styles.areaMic : styles.areaFq}`}>
-                      {a.area}
-                    </span>
-                  </td>
-                  <td className={styles.tdGrupo}>{a.grupo.codigoAgrupador}</td>
-                  <td className={styles.tdPrecio}>USD {Number(a.precioUsd).toFixed(2)}</td>
-                  <td className={styles.tdReferencia}>
-                    {a.valorEsperado
-                      ? a.valorEsperado
-                      : a.rangoMin != null || a.rangoMax != null
-                        ? `${a.rangoMin ?? '—'} a ${a.rangoMax ?? '—'} ${a.unidad ?? ''}`
-                        : <span className={styles.sinDato}>—</span>}
-                  </td>
-                  <td>
-                    <button
-                      className={`${styles.btnEstado} ${a.activo ? styles.btnEstadoActivo : styles.btnEstadoInactivo}`}
+                <Table.Tr key={a.idAnalisis} style={{ opacity: a.activo ? 1 : 0.55 }}>
+                  <Table.Td ff="monospace" fz="sm">{a.codigo}</Table.Td>
+                  <Table.Td title={a.metodo?.nombre ?? undefined}>
+                    <Text size="sm" fw={500} span>{a.nombre}</Text>
+                    {a.tercerizado && <Badge ml={6} size="xs" color="orange" variant="light">Tercerizado</Badge>}
+                  </Table.Td>
+                  <Table.Td><Badge size="sm" color={COLOR_AREA[a.area]}>{a.area}</Badge></Table.Td>
+                  <Table.Td><Text size="sm" c="dimmed">{a.grupo.codigoAgrupador}</Text></Table.Td>
+                  <Table.Td ta="right" ff="monospace" fz="sm">USD {Number(a.precioUsd).toFixed(2)}</Table.Td>
+                  <Table.Td>
+                    <Text size="xs" c="dimmed">
+                      {a.valorEsperado
+                        ? a.valorEsperado
+                        : a.rangoMin != null || a.rangoMax != null
+                          ? `${a.rangoMin ?? '—'} a ${a.rangoMax ?? '—'} ${a.unidad ?? ''}`
+                          : '—'}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>
+                    <Badge
+                      component="button"
                       onClick={() => toggleActivo(a)}
+                      color={a.activo ? 'teal' : 'gray'}
+                      variant={a.activo ? 'light' : 'outline'}
+                      style={{ cursor: 'pointer' }}
                       title={a.activo ? 'Clic para desactivar' : 'Clic para activar'}
                     >
                       {a.activo ? 'Activo' : 'Inactivo'}
-                    </button>
-                  </td>
-                  <td className={styles.tdAcciones}>
-                    <button className={styles.btnEditar} onClick={() => abrirEditar(a)}>Editar</button>
-                    <button className={styles.btnEliminar} onClick={() => setConfirmEliminar(a)}>Eliminar</button>
-                  </td>
-                </tr>
+                    </Badge>
+                  </Table.Td>
+                  <Table.Td>
+                    <Group gap={4} justify="flex-end" wrap="nowrap">
+                      <ActionIcon variant="subtle" onClick={() => abrirEditar(a)} aria-label="Editar"><IconEdit size={16} /></ActionIcon>
+                      <ActionIcon variant="subtle" color="red" onClick={() => setConfirmEliminar(a)} aria-label="Eliminar"><IconTrash size={16} /></ActionIcon>
+                    </Group>
+                  </Table.Td>
+                </Table.Tr>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </Table.Tbody>
+          </Table>
+        </Paper>
       )}
 
       {/* Modal crear / editar */}
       {modal && (
-        <div className={styles.overlay}>
-          <div className={styles.modal}>
-            <div className={styles.modalHeader}>
-              <h2 className={styles.modalTitulo}>{modal.tipo === 'crear' ? 'Nuevo análisis' : 'Editar análisis'}</h2>
-              <button className={styles.btnCerrar} onClick={() => setModal(null)}>✕</button>
+        <Modal opened onClose={() => setModal(null)} title={modal.tipo === 'crear' ? 'Nuevo análisis' : 'Editar análisis'} size="lg" centered>
+          <Stack gap="md">
+            <div>
+              <Text size="sm" fw={500} mb={6}>Área *</Text>
+              <Chip.Group value={form.area} onChange={v => setForm(f => ({ ...f, area: (v as string) || 'MIC', idGrupo: 0 }))}>
+                <Group gap={6}>
+                  <Chip value="MIC" color="blue">MIC</Chip>
+                  <Chip value="FQ" color="violet">FQ</Chip>
+                </Group>
+              </Chip.Group>
             </div>
-            <div className={styles.modalBody}>
-              <div className={styles.campo}>
-                <label>Área *</label>
-                <div className={styles.radioGroup}>
-                  {['MIC', 'FQ'].map(area => (
-                    <label key={area} className={`${styles.radioOpt} ${form.area === area ? styles.radioActivo : ''}`}>
-                      <input type="radio" checked={form.area === area} onChange={() => setForm(f => ({ ...f, area, idGrupo: 0 }))} />
-                      {area}
-                    </label>
-                  ))}
-                </div>
-              </div>
 
-              <div className={styles.campo}>
-                <label>Matriz *</label>
-                <select
-                  value={form.idGrupo}
-                  onChange={e => setForm(f => ({ ...f, idGrupo: Number(e.target.value), nuevoGrupo: '' }))}
-                >
-                  <option value={0}>— Nueva matriz —</option>
-                  {gruposFiltrados.map(g => (
-                    <option key={g.idGrupo} value={g.idGrupo}>{g.codigoAgrupador}</option>
-                  ))}
-                </select>
-              </div>
+            <Select
+              label="Matriz *"
+              placeholder="— Nueva matriz —"
+              data={gruposFiltrados.map(g => ({ value: String(g.idGrupo), label: g.codigoAgrupador }))}
+              value={form.idGrupo === 0 ? null : String(form.idGrupo)}
+              onChange={v => setForm(f => ({ ...f, idGrupo: v ? Number(v) : 0, nuevoGrupo: '' }))}
+              clearable
+            />
 
-              {form.idGrupo === 0 && (
-                <div className={styles.campo}>
-                  <label>Nombre de la nueva matriz *</label>
-                  <input
-                    placeholder="Ej: Agua mineral"
-                    value={form.nuevoGrupo}
-                    onChange={e => setForm(f => ({ ...f, nuevoGrupo: e.target.value }))}
-                  />
-                </div>
-              )}
+            {form.idGrupo === 0 && (
+              <TextInput
+                label="Nombre de la nueva matriz *"
+                placeholder="Ej: Agua mineral"
+                value={form.nuevoGrupo}
+                onChange={e => setForm(f => ({ ...f, nuevoGrupo: e.currentTarget.value }))}
+              />
+            )}
 
-              <div className={styles.campo}>
-                <label>Código *</label>
-                <input
-                  placeholder="Ej: MIC-001"
-                  value={form.codigo}
-                  onChange={e => setForm(f => ({ ...f, codigo: e.target.value }))}
-                />
-              </div>
+            <Group grow>
+              <TextInput label="Código *" placeholder="Ej: MIC-001" value={form.codigo} onChange={e => setForm(f => ({ ...f, codigo: e.currentTarget.value }))} />
+              <NumberInput label="Precio USD *" min={0} decimalScale={2} placeholder="0.00" value={form.precioUsd} onChange={v => setForm(f => ({ ...f, precioUsd: v === '' ? '' : Number(v) }))} />
+            </Group>
 
-              <div className={styles.campo}>
-                <label>Nombre *</label>
-                <input
-                  placeholder="Ej: Recuento total en placa"
-                  value={form.nombre}
-                  onChange={e => setForm(f => ({ ...f, nombre: e.target.value }))}
-                />
-              </div>
+            <TextInput label="Nombre *" placeholder="Ej: Recuento total en placa" value={form.nombre} onChange={e => setForm(f => ({ ...f, nombre: e.currentTarget.value }))} />
 
-              <div className={styles.campo}>
-                <label>Precio USD *</label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder="0.00"
-                  value={form.precioUsd}
-                  onChange={e => setForm(f => ({ ...f, precioUsd: e.target.value }))}
-                />
-              </div>
+            <TextInput label="Unidad de medida" placeholder="Ej: mg/kg, UFC/g, %" value={form.unidad} onChange={e => setForm(f => ({ ...f, unidad: e.currentTarget.value }))} />
 
-              <div className={styles.campo}>
-                <label>Unidad de medida</label>
-                <input
-                  placeholder="Ej: mg/kg, UFC/g, %"
-                  value={form.unidad}
-                  onChange={e => setForm(f => ({ ...f, unidad: e.target.value }))}
-                />
-              </div>
+            <Select
+              label="Método / norma técnica"
+              placeholder="Sin método asignado"
+              description='Los métodos se cargan desde la pestaña "Métodos" de este catálogo.'
+              data={metodosFiltrados.map(m => ({ value: String(m.idMetodo), label: m.nombre }))}
+              value={form.idMetodo === 0 ? null : String(form.idMetodo)}
+              onChange={v => setForm(f => ({ ...f, idMetodo: v ? Number(v) : 0 }))}
+              clearable
+            />
 
-              <div className={styles.campo}>
-                <label>Método / norma técnica</label>
-                <select
-                  value={form.idMetodo}
-                  onChange={e => setForm(f => ({ ...f, idMetodo: Number(e.target.value) }))}
-                >
-                  <option value={0}>— Sin método asignado —</option>
-                  {metodosFiltrados.map(m => (
-                    <option key={m.idMetodo} value={m.idMetodo}>{m.nombre}</option>
-                  ))}
-                </select>
-                <p className={styles.ayuda}>Los métodos se cargan desde la pestaña "Métodos" de este catálogo.</p>
-              </div>
+            <TextInput
+              label="Límite de detección del método"
+              placeholder="Ej: 1 ufc/mL"
+              value={form.limiteDeteccion}
+              onChange={e => setForm(f => ({ ...f, limiteDeteccion: e.currentTarget.value }))}
+            />
 
-              <div className={styles.campo}>
-                <label>Límite de detección del método</label>
-                <input
-                  placeholder='Ej: 1 ufc/mL'
-                  value={form.limiteDeteccion}
-                  onChange={e => setForm(f => ({ ...f, limiteDeteccion: e.target.value }))}
-                />
-              </div>
+            <Textarea
+              label="Referencia normativa (artículo / resolución)"
+              placeholder="Ej: Artículo 982: Agua Potable seg. CAA - Resolución Conjunta SCS y SAByDR N° 22/2021"
+              autosize minRows={2}
+              value={form.referenciaNormativa}
+              onChange={e => setForm(f => ({ ...f, referenciaNormativa: e.currentTarget.value }))}
+            />
 
-              <div className={styles.campo}>
-                <label>Referencia normativa (artículo / resolución)</label>
-                <textarea
-                  rows={2}
-                  placeholder='Ej: Artículo 982: Agua Potable seg. CAA - Resolución Conjunta SCS y SAByDR N° 22/2021'
-                  value={form.referenciaNormativa}
-                  onChange={e => setForm(f => ({ ...f, referenciaNormativa: e.target.value }))}
-                />
-              </div>
+            <Textarea
+              label="Criterio de aceptación"
+              description="Esta información se imprime tal cual en el informe de resultados, debajo de cada análisis."
+              placeholder="Ej: n=1, c=0, m=500UFC/ml. En caso de superar el límite, se exige higienización y nuevo recuento."
+              autosize minRows={2}
+              value={form.criterioAceptacion}
+              onChange={e => setForm(f => ({ ...f, criterioAceptacion: e.currentTarget.value }))}
+            />
 
-              <div className={styles.campo}>
-                <label>Criterio de aceptación</label>
-                <textarea
-                  rows={2}
-                  placeholder='Ej: n=1, c=0, m=500UFC/ml. En caso de superar el límite, se exige higienización y nuevo recuento.'
-                  value={form.criterioAceptacion}
-                  onChange={e => setForm(f => ({ ...f, criterioAceptacion: e.target.value }))}
-                />
-                <p className={styles.ayuda}>Esta información se imprime tal cual en el informe de resultados, debajo de cada análisis.</p>
-              </div>
+            <Checkbox
+              label="Es un análisis tercerizado (se manda a hacer a un laboratorio externo)"
+              checked={form.tercerizado}
+              onChange={e => setForm(f => ({ ...f, tercerizado: e.currentTarget.checked }))}
+            />
 
-              <div className={styles.campo}>
-                <label className={styles.checkboxLabel}>
-                  <input
-                    type="checkbox"
-                    checked={form.tercerizado}
-                    onChange={e => setForm(f => ({ ...f, tercerizado: e.target.checked }))}
-                  />
-                  Es un análisis tercerizado (se manda a hacer a un laboratorio externo)
-                </label>
-              </div>
-
-              <div className={styles.campo}>
-                <label>Valor de referencia (opcional)</label>
-                <div className={styles.radioGroup}>
-                  <label className={`${styles.radioOpt} ${tipoReferencia === 'ninguno' ? styles.radioActivo : ''}`}>
-                    <input type="radio" checked={tipoReferencia === 'ninguno'} onChange={() => setTipoReferencia('ninguno')} />
-                    Sin referencia
-                  </label>
-                  <label className={`${styles.radioOpt} ${tipoReferencia === 'rango' ? styles.radioActivo : ''}`}>
-                    <input type="radio" checked={tipoReferencia === 'rango'} onChange={() => setTipoReferencia('rango')} />
-                    Rango numérico
-                  </label>
-                  <label className={`${styles.radioOpt} ${tipoReferencia === 'esperado' ? styles.radioActivo : ''}`}>
-                    <input type="radio" checked={tipoReferencia === 'esperado'} onChange={() => setTipoReferencia('esperado')} />
-                    Valor esperado (cualitativo)
-                  </label>
-                </div>
-              </div>
-
-              {tipoReferencia === 'rango' && (
-                <div className={styles.fila2}>
-                  <div className={styles.campo}>
-                    <label>Mínimo</label>
-                    <input
-                      type="number" step="0.01"
-                      value={form.rangoMin}
-                      onChange={e => setForm(f => ({ ...f, rangoMin: e.target.value }))}
-                    />
-                  </div>
-                  <div className={styles.campo}>
-                    <label>Máximo</label>
-                    <input
-                      type="number" step="0.01"
-                      value={form.rangoMax}
-                      onChange={e => setForm(f => ({ ...f, rangoMax: e.target.value }))}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {tipoReferencia === 'esperado' && (
-                <div className={styles.campo}>
-                  <label>Valor esperado</label>
-                  <input
-                    placeholder="Ej: Ausencia, Negativo"
-                    value={form.valorEsperado}
-                    onChange={e => setForm(f => ({ ...f, valorEsperado: e.target.value }))}
-                  />
-                </div>
-              )}
-
-              {error && <p className={styles.errorModal}>{error}</p>}
+            <div>
+              <Text size="sm" fw={500} mb={6}>Valor de referencia (opcional)</Text>
+              <Chip.Group value={tipoReferencia} onChange={v => setTipoReferencia((v as typeof tipoReferencia) || 'ninguno')}>
+                <Group gap={6}>
+                  <Chip value="ninguno">Sin referencia</Chip>
+                  <Chip value="rango">Rango numérico</Chip>
+                  <Chip value="esperado">Valor esperado (cualitativo)</Chip>
+                </Group>
+              </Chip.Group>
             </div>
-            <div className={styles.modalFooter}>
-              <button className={styles.btnSecundario} onClick={() => setModal(null)}>Cancelar</button>
-              <button className={styles.btnPrimario} onClick={guardar} disabled={guardando}>
-                {guardando ? 'Guardando...' : modal.tipo === 'crear' ? 'Crear análisis' : 'Guardar cambios'}
-              </button>
-            </div>
-          </div>
-        </div>
+
+            {tipoReferencia === 'rango' && (
+              <Group grow>
+                <NumberInput label="Mínimo" decimalScale={2} value={form.rangoMin} onChange={v => setForm(f => ({ ...f, rangoMin: v === '' ? '' : Number(v) }))} />
+                <NumberInput label="Máximo" decimalScale={2} value={form.rangoMax} onChange={v => setForm(f => ({ ...f, rangoMax: v === '' ? '' : Number(v) }))} />
+              </Group>
+            )}
+
+            {tipoReferencia === 'esperado' && (
+              <TextInput label="Valor esperado" placeholder="Ej: Ausencia, Negativo" value={form.valorEsperado} onChange={e => setForm(f => ({ ...f, valorEsperado: e.currentTarget.value }))} />
+            )}
+
+            {error && <Alert color="red" variant="light">{error}</Alert>}
+
+            <Group justify="flex-end">
+              <Button variant="default" onClick={() => setModal(null)}>Cancelar</Button>
+              <Button onClick={guardar} loading={guardando}>{modal.tipo === 'crear' ? 'Crear análisis' : 'Guardar cambios'}</Button>
+            </Group>
+          </Stack>
+        </Modal>
       )}
 
       {/* Confirmar eliminación */}
       {confirmEliminar && (
-        <div className={styles.overlay}>
-          <div className={`${styles.modal} ${styles.modalChico}`}>
-            <div className={styles.modalHeader}>
-              <h2 className={styles.modalTitulo}>Confirmar eliminación</h2>
-              <button className={styles.btnCerrar} onClick={() => setConfirmEliminar(null)}>✕</button>
-            </div>
-            <div className={styles.modalBody}>
-              <p className={styles.confirmTexto}>
-                ¿Eliminar el análisis <strong>{confirmEliminar.codigo} — {confirmEliminar.nombre}</strong>?
-              </p>
-              <p className={styles.confirmNota}>
-                Solo se puede eliminar si no está incluido en ningún presupuesto. Si ya fue usado, desactivalo en su lugar.
-              </p>
-            </div>
-            <div className={styles.modalFooter}>
-              <button className={styles.btnSecundario} onClick={() => setConfirmEliminar(null)}>Cancelar</button>
-              <button className={styles.btnEliminarDefinitivo} onClick={() => eliminar(confirmEliminar)}>
-                Eliminar definitivamente
-              </button>
-            </div>
-          </div>
-        </div>
+        <Modal opened onClose={() => setConfirmEliminar(null)} title="Confirmar eliminación" centered size="sm">
+          <Stack gap="md">
+            <Text size="sm">¿Eliminar el análisis <Text span fw={700}>{confirmEliminar.codigo} — {confirmEliminar.nombre}</Text>?</Text>
+            <Alert color="orange" variant="light">
+              Solo se puede eliminar si no está incluido en ningún presupuesto. Si ya fue usado, desactivalo en su lugar.
+            </Alert>
+            <Group justify="flex-end">
+              <Button variant="default" onClick={() => setConfirmEliminar(null)}>Cancelar</Button>
+              <Button color="red" onClick={() => eliminar(confirmEliminar)}>Eliminar definitivamente</Button>
+            </Group>
+          </Stack>
+        </Modal>
       )}
-    </div>
+    </Stack>
   )
 }

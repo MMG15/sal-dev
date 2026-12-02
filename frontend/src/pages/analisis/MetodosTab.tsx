@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
+import { ActionIcon, Alert, Badge, Button, Chip, Group, Modal, Paper, Stack, Table, Text, TextInput, Textarea, Title } from '@mantine/core'
+import { IconEdit, IconPlus, IconTrash } from '@tabler/icons-react'
 import { apiFetch } from '../../lib/api'
-import styles from './AnalisisPage.module.css'
 
 interface Metodo {
   idMetodo: number
@@ -13,6 +14,7 @@ interface Metodo {
 type FiltroArea = 'todas' | 'MIC' | 'FQ' | 'AMBAS'
 
 const AREA_LABEL: Record<string, string> = { MIC: 'MIC', FQ: 'FQ', AMBAS: 'Ambas' }
+const COLOR_AREA: Record<string, string> = { MIC: 'blue', FQ: 'violet', AMBAS: 'grape' }
 
 export default function MetodosTab() {
   const [metodos, setMetodos] = useState<Metodo[]>([])
@@ -109,152 +111,126 @@ export default function MetodosTab() {
   }
 
   return (
-    <div>
-      <div className={styles.cabecera}>
+    <Stack gap="md">
+      <Group justify="space-between" align="flex-start">
         <div>
-          <h1 className={styles.titulo}>Métodos</h1>
-          <p className={styles.subtitulo}>
-            Norma, equipo y condiciones con las que se hace un análisis — se cargan una vez y se referencian desde el catálogo y desde los presupuestos.
-          </p>
+          <Title order={3} fw={600}>Métodos</Title>
+          <Text c="dimmed" size="sm">Norma, equipo y condiciones con las que se hace un análisis — se cargan una vez y se referencian desde el catálogo y desde los presupuestos.</Text>
         </div>
-        <button className={styles.btnPrimario} onClick={abrirCrear}>+ Nuevo método</button>
-      </div>
+        <Button leftSection={<IconPlus size={16} />} onClick={abrirCrear}>Nuevo método</Button>
+      </Group>
 
-      <div className={styles.controles}>
-        <div className={styles.tabs}>
-          {(['todas', 'MIC', 'FQ', 'AMBAS'] as FiltroArea[]).map(a => (
-            <button
-              key={a}
-              className={`${styles.tab} ${filtroArea === a ? styles.tabActivo : ''}`}
-              onClick={() => setFiltroArea(a)}
-            >
-              {a === 'todas' ? 'Todas las áreas' : AREA_LABEL[a]}
-            </button>
-          ))}
-        </div>
-      </div>
+      <Chip.Group value={filtroArea} onChange={v => setFiltroArea((v as FiltroArea) || 'todas')}>
+        <Group gap={6}>
+          <Chip value="todas" variant="filled">Todas las áreas</Chip>
+          <Chip value="MIC" variant="filled" color="blue">MIC</Chip>
+          <Chip value="FQ" variant="filled" color="violet">FQ</Chip>
+          <Chip value="AMBAS" variant="filled" color="grape">Ambas</Chip>
+        </Group>
+      </Chip.Group>
 
-      {errorCarga && <p className={styles.errorModal}>{errorCarga}</p>}
+      {errorCarga && <Alert color="red" variant="light">{errorCarga}</Alert>}
 
       {cargando ? (
-        <div className={styles.cargando}>Cargando…</div>
+        <Text c="dimmed">Cargando…</Text>
       ) : listaFiltrada.length === 0 ? (
-        <div className={styles.vacio}>Todavía no hay métodos cargados.</div>
+        <Text c="dimmed">Todavía no hay métodos cargados.</Text>
       ) : (
-        <div className={styles.tablaWrap}>
-          <table className={styles.tabla}>
-            <thead>
-              <tr>
-                <th>Nombre</th>
-                <th>Área</th>
-                <th>Descripción</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
+        <Paper withBorder radius="md" style={{ overflowX: 'auto' }}>
+          <Table verticalSpacing="sm" horizontalSpacing="md" highlightOnHover styles={{ th: { fontSize: 13, fontWeight: 600 } }}>
+            <Table.Thead style={{ background: 'var(--mantine-color-gray-0)' }}>
+              <Table.Tr>
+                <Table.Th>Nombre</Table.Th>
+                <Table.Th>Área</Table.Th>
+                <Table.Th>Descripción</Table.Th>
+                <Table.Th>Estado</Table.Th>
+                <Table.Th ta="right">Acciones</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {listaFiltrada.map(m => (
-                <tr key={m.idMetodo} className={m.activo ? '' : styles.filaInactiva}>
-                  <td>{m.nombre}</td>
-                  <td>
-                    <span className={`${styles.areaTag} ${m.area === 'MIC' ? styles.areaMic : m.area === 'FQ' ? styles.areaFq : ''}`}>
-                      {AREA_LABEL[m.area] ?? m.area}
-                    </span>
-                  </td>
-                  <td className={styles.tdReferencia}>{m.descripcion ?? <span className={styles.sinDato}>—</span>}</td>
-                  <td>
-                    <button
-                      className={`${styles.btnEstado} ${m.activo ? styles.btnEstadoActivo : styles.btnEstadoInactivo}`}
+                <Table.Tr key={m.idMetodo} style={{ opacity: m.activo ? 1 : 0.55 }}>
+                  <Table.Td fw={500} fz="sm">{m.nombre}</Table.Td>
+                  <Table.Td><Badge size="sm" color={COLOR_AREA[m.area]}>{AREA_LABEL[m.area] ?? m.area}</Badge></Table.Td>
+                  <Table.Td><Text size="sm" c={m.descripcion ? undefined : 'dimmed'} lineClamp={2}>{m.descripcion ?? '—'}</Text></Table.Td>
+                  <Table.Td>
+                    <Badge
+                      component="button"
                       onClick={() => toggleActivo(m)}
+                      color={m.activo ? 'teal' : 'gray'}
+                      variant={m.activo ? 'light' : 'outline'}
+                      style={{ cursor: 'pointer' }}
                       title={m.activo ? 'Clic para desactivar' : 'Clic para activar'}
                     >
                       {m.activo ? 'Activo' : 'Inactivo'}
-                    </button>
-                  </td>
-                  <td className={styles.tdAcciones}>
-                    <button className={styles.btnEditar} onClick={() => abrirEditar(m)}>Editar</button>
-                    <button className={styles.btnEliminar} onClick={() => setConfirmEliminar(m)}>Eliminar</button>
-                  </td>
-                </tr>
+                    </Badge>
+                  </Table.Td>
+                  <Table.Td>
+                    <Group gap={4} justify="flex-end" wrap="nowrap">
+                      <ActionIcon variant="subtle" onClick={() => abrirEditar(m)} aria-label="Editar"><IconEdit size={16} /></ActionIcon>
+                      <ActionIcon variant="subtle" color="red" onClick={() => setConfirmEliminar(m)} aria-label="Eliminar"><IconTrash size={16} /></ActionIcon>
+                    </Group>
+                  </Table.Td>
+                </Table.Tr>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </Table.Tbody>
+          </Table>
+        </Paper>
       )}
 
       {modal && (
-        <div className={styles.overlay}>
-          <div className={styles.modal}>
-            <div className={styles.modalHeader}>
-              <h2 className={styles.modalTitulo}>{modal.tipo === 'crear' ? 'Nuevo método' : 'Editar método'}</h2>
-              <button className={styles.btnCerrar} onClick={() => setModal(null)}>✕</button>
-            </div>
-            <div className={styles.modalBody}>
-              <div className={styles.campo}>
-                <label>Nombre *</label>
-                <input
-                  placeholder="Ej: Método APHA 9215B"
-                  value={form.nombre}
-                  onChange={e => setForm(f => ({ ...f, nombre: e.target.value }))}
-                />
-              </div>
+        <Modal opened onClose={() => setModal(null)} title={modal.tipo === 'crear' ? 'Nuevo método' : 'Editar método'} centered size="md">
+          <Stack gap="md">
+            <TextInput
+              label="Nombre *"
+              placeholder="Ej: Método APHA 9215B"
+              value={form.nombre}
+              onChange={e => setForm(f => ({ ...f, nombre: e.currentTarget.value }))}
+            />
 
-              <div className={styles.campo}>
-                <label>Área *</label>
-                <div className={styles.radioGroup}>
-                  {['MIC', 'FQ', 'AMBAS'].map(area => (
-                    <label key={area} className={`${styles.radioOpt} ${form.area === area ? styles.radioActivo : ''}`}>
-                      <input type="radio" checked={form.area === area} onChange={() => setForm(f => ({ ...f, area }))} />
-                      {AREA_LABEL[area]}
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div className={styles.campo}>
-                <label>Descripción (norma, equipo, sensibilidad, condiciones)</label>
-                <textarea
-                  placeholder="Ej: Norma + equipo + sensibilidad + rango + condiciones especiales"
-                  value={form.descripcion}
-                  onChange={e => setForm(f => ({ ...f, descripcion: e.target.value }))}
-                  rows={4}
-                />
-              </div>
-
-              {error && <p className={styles.errorModal}>{error}</p>}
+            <div>
+              <Text size="sm" fw={500} mb={6}>Área *</Text>
+              <Chip.Group value={form.area} onChange={v => setForm(f => ({ ...f, area: (v as string) || 'MIC' }))}>
+                <Group gap={6}>
+                  <Chip value="MIC" color="blue">MIC</Chip>
+                  <Chip value="FQ" color="violet">FQ</Chip>
+                  <Chip value="AMBAS" color="grape">Ambas</Chip>
+                </Group>
+              </Chip.Group>
             </div>
-            <div className={styles.modalFooter}>
-              <button className={styles.btnSecundario} onClick={() => setModal(null)}>Cancelar</button>
-              <button className={styles.btnPrimario} onClick={guardar} disabled={guardando}>
-                {guardando ? 'Guardando...' : modal.tipo === 'crear' ? 'Crear método' : 'Guardar cambios'}
-              </button>
-            </div>
-          </div>
-        </div>
+
+            <Textarea
+              label="Descripción (norma, equipo, sensibilidad, condiciones)"
+              placeholder="Ej: Norma + equipo + sensibilidad + rango + condiciones especiales"
+              autosize minRows={4}
+              value={form.descripcion}
+              onChange={e => setForm(f => ({ ...f, descripcion: e.currentTarget.value }))}
+            />
+
+            {error && <Alert color="red" variant="light">{error}</Alert>}
+
+            <Group justify="flex-end">
+              <Button variant="default" onClick={() => setModal(null)}>Cancelar</Button>
+              <Button onClick={guardar} loading={guardando}>{modal.tipo === 'crear' ? 'Crear método' : 'Guardar cambios'}</Button>
+            </Group>
+          </Stack>
+        </Modal>
       )}
 
       {confirmEliminar && (
-        <div className={styles.overlay}>
-          <div className={`${styles.modal} ${styles.modalChico}`}>
-            <div className={styles.modalHeader}>
-              <h2 className={styles.modalTitulo}>Confirmar eliminación</h2>
-              <button className={styles.btnCerrar} onClick={() => setConfirmEliminar(null)}>✕</button>
-            </div>
-            <div className={styles.modalBody}>
-              <p className={styles.confirmTexto}>¿Eliminar el método <strong>{confirmEliminar.nombre}</strong>?</p>
-              <p className={styles.confirmNota}>
-                Solo se puede eliminar si no está en uso en ningún análisis o presupuesto. Si ya fue usado, desactivalo en su lugar.
-              </p>
-            </div>
-            <div className={styles.modalFooter}>
-              <button className={styles.btnSecundario} onClick={() => setConfirmEliminar(null)}>Cancelar</button>
-              <button className={styles.btnEliminarDefinitivo} onClick={() => eliminar(confirmEliminar)}>
-                Eliminar definitivamente
-              </button>
-            </div>
-          </div>
-        </div>
+        <Modal opened onClose={() => setConfirmEliminar(null)} title="Confirmar eliminación" centered size="sm">
+          <Stack gap="md">
+            <Text size="sm">¿Eliminar el método <Text span fw={700}>{confirmEliminar.nombre}</Text>?</Text>
+            <Alert color="orange" variant="light">
+              Solo se puede eliminar si no está en uso en ningún análisis o presupuesto. Si ya fue usado, desactivalo en su lugar.
+            </Alert>
+            <Group justify="flex-end">
+              <Button variant="default" onClick={() => setConfirmEliminar(null)}>Cancelar</Button>
+              <Button color="red" onClick={() => eliminar(confirmEliminar)}>Eliminar definitivamente</Button>
+            </Group>
+          </Stack>
+        </Modal>
       )}
-    </div>
+    </Stack>
   )
 }

@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
+import {
+  Alert, Button, Chip, Group, Modal, NumberInput, Paper, Select,
+  Stack, Text, TextInput, Textarea,
+} from '@mantine/core'
+import { IconAlertTriangle } from '@tabler/icons-react'
 import { apiFetch } from '../../lib/api'
-import styles from './SsePage.module.css'
 
 // Tipos, constantes y modales compartidos del módulo SSE / Rótulos
 
@@ -142,74 +146,65 @@ export function ModalNuevaSse({ onCreada, onCerrar }: {
   const presupuestoSel = presupuestos.find(p => p.idPresupuesto === idPresupuesto)
 
   return (
-    <div className={styles.overlay} onClick={onCerrar}>
-      <div className={styles.modal} onClick={e => e.stopPropagation()}>
-        <div className={styles.modalHeader}>
-          <h2>Nueva SSE</h2>
-          <button className={styles.btnCerrar} onClick={onCerrar}>✕</button>
-        </div>
-        <div className={styles.modalBody}>
-          <label className={styles.formLabel}>Presupuesto vinculado (opcional)</label>
-          <select
-            className={styles.formInput}
-            value={idPresupuesto}
-            onChange={e => e.target.value ? onPresupuestoChange(Number(e.target.value)) : setIdPresupuesto('')}
-          >
-            <option value="">— Sin presupuesto —</option>
-            {presupuestos.map(p => (
-              <option key={p.idPresupuesto} value={p.idPresupuesto}>
-                {p.codigoRpo} — {p.cliente ? `${p.cliente.nombre} ${p.cliente.apellido}` : p.empresa?.razonSocial ?? '?'}
-              </option>
-            ))}
-          </select>
+    <Modal opened onClose={onCerrar} title="Nueva SSE" centered size="md">
+      <Stack gap="md">
+        <Select
+          label="Presupuesto vinculado (opcional)"
+          placeholder="Sin presupuesto"
+          searchable clearable
+          data={presupuestos.map(p => ({
+            value: String(p.idPresupuesto),
+            label: `${p.codigoRpo} — ${p.cliente ? `${p.cliente.nombre} ${p.cliente.apellido}` : p.empresa?.razonSocial ?? '?'}`,
+          }))}
+          value={idPresupuesto === '' ? null : String(idPresupuesto)}
+          onChange={v => v ? onPresupuestoChange(Number(v)) : setIdPresupuesto('')}
+        />
 
-          {presupuestoSel && (
-            <p className={styles.infoPresupuesto}>
-              USD {presupuestoSel.importeDolares.toFixed(2)}
-            </p>
-          )}
+        {presupuestoSel && (
+          <Text size="sm" c="teal.8" fw={600}>USD {presupuestoSel.importeDolares.toFixed(2)}</Text>
+        )}
 
-          <label className={styles.formLabel}>Área (podés seleccionar ambas)</label>
-          <div className={styles.radioGroup}>
+        <div>
+          <Text size="sm" fw={500} mb={6}>Área (podés seleccionar ambas)</Text>
+          <Group gap="xs">
             {AREAS_SELECCIONABLES.map(a => (
-              <label key={a} className={`${styles.radioOpt} ${areasSel.includes(a) ? styles.radioActivo : ''}`}>
-                <input type="checkbox" checked={areasSel.includes(a)} onChange={() => toggleArea(a)} />
+              <Chip key={a} checked={areasSel.includes(a)} onChange={() => toggleArea(a)} color={a === 'MIC' ? 'blue' : 'violet'}>
                 {a}
-              </label>
+              </Chip>
             ))}
-          </div>
-
-          <label className={styles.formLabel}>Forma de pago</label>
-          <select className={styles.formInput} value={formaPago} onChange={e => setFormaPago(e.target.value)}>
-            <option value="transferencia">Transferencia bancaria</option>
-            <option value="efectivo">Efectivo</option>
-            <option value="cheque">Cheque</option>
-            <option value="cuenta_corriente">Cuenta corriente</option>
-          </select>
-
-          <div className={styles.montosForm}>
-            <div>
-              <label className={styles.formLabel}>Importe USD</label>
-              <input type="number" className={styles.formInput} min={0} step={0.01} placeholder="0.00"
-                value={importeDolares} onChange={e => setImporteDolares(e.target.value)} />
-            </div>
-            <div>
-              <label className={styles.formLabel}>Importe ARS</label>
-              <input type="number" className={styles.formInput} min={0} step={1} placeholder="0"
-                value={importePesos} onChange={e => setImportePesos(e.target.value)} />
-            </div>
-          </div>
-
-          {error && <p className={styles.error}>{error}</p>}
+          </Group>
         </div>
-        <div className={styles.modalFooter}>
-          <button className={styles.btnSecundario} onClick={onCerrar}>Cancelar</button>
-          <button className={styles.btnPrimario} onClick={guardar} disabled={guardando}>
-            {guardando ? 'Creando...' : 'Crear SSE'}
-          </button>
-        </div>
-      </div>
-    </div>
+
+        <Select
+          label="Forma de pago"
+          data={[
+            { value: 'transferencia', label: 'Transferencia bancaria' },
+            { value: 'efectivo', label: 'Efectivo' },
+            { value: 'cheque', label: 'Cheque' },
+            { value: 'cuenta_corriente', label: 'Cuenta corriente' },
+          ]}
+          value={formaPago}
+          onChange={v => setFormaPago(v ?? 'transferencia')}
+          allowDeselect={false}
+        />
+
+        <Group grow>
+          <NumberInput label="Importe USD" min={0} decimalScale={2} placeholder="0.00"
+            value={importeDolares === '' ? '' : Number(importeDolares)}
+            onChange={v => setImporteDolares(v === '' ? '' : String(v))} />
+          <NumberInput label="Importe ARS" min={0} placeholder="0"
+            value={importePesos === '' ? '' : Number(importePesos)}
+            onChange={v => setImportePesos(v === '' ? '' : String(v))} />
+        </Group>
+
+        {error && <Alert color="red" variant="light">{error}</Alert>}
+
+        <Group justify="flex-end">
+          <Button variant="default" onClick={onCerrar} disabled={guardando}>Cancelar</Button>
+          <Button onClick={guardar} loading={guardando}>Crear SSE</Button>
+        </Group>
+      </Stack>
+    </Modal>
   )
 }
 
@@ -250,54 +245,41 @@ export function ModalRotulo({ idSse, onGuardado, onCerrar }: {
   }
 
   return (
-    <div className={styles.overlay} onClick={onCerrar}>
-      <div className={styles.modal} onClick={e => e.stopPropagation()}>
-        <div className={styles.modalHeader}>
-          <h2>Asignar Rótulo Interno</h2>
-          <button className={styles.btnCerrar} onClick={onCerrar}>✕</button>
-        </div>
-        <div className={styles.modalBody}>
-          <label className={styles.formLabel}>Número de rótulo</label>
-          <input
-            className={styles.formInput}
-            placeholder="AA-DDD-NNN (dejar vacío para auto-generar)"
-            value={numeroUnico}
-            onChange={e => setNumeroUnico(e.target.value)}
-          />
-          <p className={styles.inputHint}>Si lo dejás vacío, se genera automáticamente con formato AA-DDD-NNN (año-día del año-correlativo diario)</p>
+    <Modal opened onClose={onCerrar} title="Asignar rótulo interno" centered size="md">
+      <Stack gap="md">
+        <TextInput
+          label="Número de rótulo"
+          placeholder="AA-DDD-NNN (dejar vacío para auto-generar)"
+          description="Si lo dejás vacío, se genera automáticamente con formato AA-DDD-NNN (año-día del año-correlativo diario)"
+          value={numeroUnico}
+          onChange={e => setNumeroUnico(e.currentTarget.value)}
+        />
 
-          <label className={styles.formLabel}>Cantidad de muestras repetidas en este pedido</label>
-          <input
-            type="number"
-            className={styles.formInput}
-            min={1}
-            max={20}
-            value={cantidad}
-            onChange={e => setCantidad(e.target.value)}
-            disabled={!!numeroUnico.trim()}
-          />
-          <p className={styles.inputHint}>
-            Si el pedido trae la misma muestra más de una vez, indicá cuántas: se generan todos los rótulos juntos, con el mismo número y una letra (-A, -B, -C...) para diferenciarlos.
-          </p>
+        <NumberInput
+          label="Cantidad de muestras repetidas en este pedido"
+          description="Si el pedido trae la misma muestra más de una vez, indicá cuántas: se generan todos los rótulos juntos, con el mismo número y una letra (-A, -B, -C...) para diferenciarlos."
+          min={1} max={20}
+          value={Number(cantidad) || 1}
+          onChange={v => setCantidad(String(v))}
+          disabled={!!numeroUnico.trim()}
+        />
 
-          <label className={styles.formLabel}>Descripción / observaciones</label>
-          <textarea
-            className={styles.formTextarea}
-            rows={3}
-            value={descripcion}
-            onChange={e => setDescripcion(e.target.value)}
-            placeholder="Descripción de la muestra o notas del rótulo..."
-          />
-          {error && <p className={styles.error}>{error}</p>}
-        </div>
-        <div className={styles.modalFooter}>
-          <button className={styles.btnSecundario} onClick={onCerrar}>Cancelar</button>
-          <button className={styles.btnPrimario} onClick={guardar} disabled={guardando}>
-            {guardando ? 'Asignando...' : 'Asignar rótulo'}
-          </button>
-        </div>
-      </div>
-    </div>
+        <Textarea
+          label="Descripción / observaciones"
+          placeholder="Descripción de la muestra o notas del rótulo..."
+          autosize minRows={3}
+          value={descripcion}
+          onChange={e => setDescripcion(e.currentTarget.value)}
+        />
+
+        {error && <Alert color="red" variant="light">{error}</Alert>}
+
+        <Group justify="flex-end">
+          <Button variant="default" onClick={onCerrar} disabled={guardando}>Cancelar</Button>
+          <Button onClick={guardar} loading={guardando}>Asignar rótulo</Button>
+        </Group>
+      </Stack>
+    </Modal>
   )
 }
 
@@ -359,80 +341,65 @@ export function ModalCorregirRotulo({ idSse, idRotulo, rotulo, onGuardado, onCer
   }
 
   return (
-    <div className={styles.overlay} onClick={onCerrar}>
-      <div className={styles.modal} onClick={e => e.stopPropagation()}>
-        <div className={styles.modalHeader}>
-          <h2>Corregir Rótulo Interno</h2>
-          <button className={styles.btnCerrar} onClick={onCerrar}>✕</button>
-        </div>
+    <Modal opened onClose={onCerrar} title="Corregir rótulo interno" centered size="md">
+      {paso === 'editar' ? (
+        <Stack gap="md">
+          <Alert color="orange" variant="light" icon={<IconAlertTriangle size={18} />}>
+            Esta es una operación crítica: un error en el número de rótulo puede generar inconsistencias en el historial. Todo cambio queda auditado.
+          </Alert>
 
-        {paso === 'editar' ? (
-          <>
-            <div className={styles.modalBody}>
-              <p className={styles.inputHint}>
-                Esta es una operación crítica: un error en el número de rótulo puede generar inconsistencias en el historial. Todo cambio queda auditado.
-              </p>
+          <TextInput label="Número de rótulo" value={numeroUnico} onChange={e => setNumeroUnico(e.currentTarget.value)} />
 
-              <label className={styles.formLabel}>Número de rótulo</label>
-              <input
-                className={styles.formInput}
-                value={numeroUnico}
-                onChange={e => setNumeroUnico(e.target.value)}
-              />
+          <Textarea
+            label="Descripción / observaciones"
+            autosize minRows={3}
+            value={descripcion}
+            onChange={e => setDescripcion(e.currentTarget.value)}
+          />
 
-              <label className={styles.formLabel}>Descripción / observaciones</label>
-              <textarea
-                className={styles.formTextarea}
-                rows={3}
-                value={descripcion}
-                onChange={e => setDescripcion(e.target.value)}
-              />
+          <Select
+            label="Estado"
+            data={ESTADOS_ROTULO}
+            value={estado}
+            onChange={v => setEstado(v ?? estado)}
+            allowDeselect={false}
+          />
 
-              <label className={styles.formLabel}>Estado</label>
-              <select className={styles.formInput} value={estado} onChange={e => setEstado(e.target.value)}>
-                {ESTADOS_ROTULO.map(e => <option key={e} value={e}>{e}</option>)}
-              </select>
+          <Textarea
+            label="Motivo de la corrección *"
+            placeholder="Explicá por qué se corrige este rótulo..."
+            autosize minRows={2}
+            value={motivo}
+            onChange={e => setMotivo(e.currentTarget.value)}
+          />
 
-              <label className={styles.formLabel}>Motivo de la corrección *</label>
-              <textarea
-                className={styles.formTextarea}
-                rows={2}
-                value={motivo}
-                onChange={e => setMotivo(e.target.value)}
-                placeholder="Explicá por qué se corrige este rótulo..."
-              />
-              {error && <p className={styles.error}>{error}</p>}
-            </div>
-            <div className={styles.modalFooter}>
-              <button className={styles.btnSecundario} onClick={onCerrar}>Cancelar</button>
-              <button className={styles.btnPrimario} onClick={continuar} disabled={!motivo.trim()}>
-                Revisar cambios
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className={styles.modalBody}>
-              <p className={styles.inputHint}>Confirmá que estos cambios son correctos antes de guardarlos.</p>
-              {cambios.map(c => (
-                <div key={c.campo} className={styles.confirmacionCambio}>
-                  <span className={styles.confirmacionCampo}>{c.campo}</span>
-                  <span><s>{c.antes}</s> → <strong>{c.despues}</strong></span>
-                </div>
-              ))}
-              <p className={styles.confirmacionMotivo}>Motivo: "{motivo.trim()}"</p>
-              {error && <p className={styles.error}>{error}</p>}
-            </div>
-            <div className={styles.modalFooter}>
-              <button className={styles.btnSecundario} onClick={() => setPaso('editar')} disabled={guardando}>Volver</button>
-              <button className={styles.btnAccionRojo} onClick={confirmar} disabled={guardando}>
-                {guardando ? 'Guardando...' : 'Confirmar cambio'}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+          {error && <Alert color="red" variant="light">{error}</Alert>}
+
+          <Group justify="flex-end">
+            <Button variant="default" onClick={onCerrar}>Cancelar</Button>
+            <Button onClick={continuar} disabled={!motivo.trim()}>Revisar cambios</Button>
+          </Group>
+        </Stack>
+      ) : (
+        <Stack gap="md">
+          <Text size="sm" c="dimmed">Confirmá que estos cambios son correctos antes de guardarlos.</Text>
+          <Stack gap="xs">
+            {cambios.map(c => (
+              <Paper key={c.campo} withBorder radius="md" p="sm">
+                <Text size="xs" fw={700} tt="uppercase" c="dimmed">{c.campo}</Text>
+                <Text size="sm"><s>{c.antes}</s> → <Text span fw={700}>{c.despues}</Text></Text>
+              </Paper>
+            ))}
+          </Stack>
+          <Text size="sm" fs="italic" c="dimmed">Motivo: "{motivo.trim()}"</Text>
+          {error && <Alert color="red" variant="light">{error}</Alert>}
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setPaso('editar')} disabled={guardando}>Volver</Button>
+            <Button color="red" onClick={confirmar} loading={guardando}>Confirmar cambio</Button>
+          </Group>
+        </Stack>
+      )}
+    </Modal>
   )
 }
 
@@ -480,50 +447,38 @@ export function ModalAsignarCliente({ idSse, idClienteActual, idEmpresaActual, o
   }
 
   return (
-    <div className={styles.overlay} onClick={onCerrar}>
-      <div className={styles.modal} onClick={e => e.stopPropagation()}>
-        <div className={styles.modalHeader}>
-          <h2>Asignar cliente / empresa</h2>
-          <button className={styles.btnCerrar} onClick={onCerrar}>✕</button>
-        </div>
-        <div className={styles.modalBody}>
-          <label className={styles.formLabel}>Cliente</label>
-          <select
-            className={styles.formInput}
-            value={idCliente}
-            onChange={e => setIdCliente(e.target.value ? Number(e.target.value) : '')}
-          >
-            <option value="">— Sin cliente —</option>
-            {clientes.map(c => (
-              <option key={c.idCliente} value={c.idCliente}>{c.apellido}, {c.nombre}</option>
-            ))}
-          </select>
+    <Modal opened onClose={onCerrar} title="Asignar cliente / empresa" centered size="md">
+      <Stack gap="md">
+        <Select
+          label="Cliente"
+          placeholder="Sin cliente"
+          searchable clearable
+          data={clientes.map(c => ({ value: String(c.idCliente), label: `${c.apellido}, ${c.nombre}` }))}
+          value={idCliente === '' ? null : String(idCliente)}
+          onChange={v => setIdCliente(v ? Number(v) : '')}
+        />
 
-          <label className={styles.formLabel}>Empresa</label>
-          <select
-            className={styles.formInput}
-            value={idEmpresa}
-            onChange={e => setIdEmpresa(e.target.value ? Number(e.target.value) : '')}
-          >
-            <option value="">— Sin empresa —</option>
-            {empresas.map(e => (
-              <option key={e.idEmpresa} value={e.idEmpresa}>{e.razonSocial}</option>
-            ))}
-          </select>
+        <Select
+          label="Empresa"
+          placeholder="Sin empresa"
+          searchable clearable
+          data={empresas.map(e => ({ value: String(e.idEmpresa), label: e.razonSocial }))}
+          value={idEmpresa === '' ? null : String(idEmpresa)}
+          onChange={v => setIdEmpresa(v ? Number(v) : '')}
+        />
 
-          <p className={styles.inputHint}>
-            Podés asignar cliente, empresa, o ambos. La SSE es un comprobante que le queda tanto al laboratorio como al cliente: asignalos para poder descargar el PDF con esos datos.
-          </p>
-          {error && <p className={styles.error}>{error}</p>}
-        </div>
-        <div className={styles.modalFooter}>
-          <button className={styles.btnSecundario} onClick={onCerrar}>Cancelar</button>
-          <button className={styles.btnPrimario} onClick={guardar} disabled={guardando}>
-            {guardando ? 'Guardando...' : 'Guardar'}
-          </button>
-        </div>
-      </div>
-    </div>
+        <Text size="sm" c="dimmed">
+          Podés asignar cliente, empresa, o ambos. La SSE es un comprobante que le queda tanto al laboratorio como al cliente: asignalos para poder descargar el PDF con esos datos.
+        </Text>
+
+        {error && <Alert color="red" variant="light">{error}</Alert>}
+
+        <Group justify="flex-end">
+          <Button variant="default" onClick={onCerrar} disabled={guardando}>Cancelar</Button>
+          <Button onClick={guardar} loading={guardando}>Guardar</Button>
+        </Group>
+      </Stack>
+    </Modal>
   )
 }
 
@@ -572,52 +527,45 @@ export function ModalMuestra({ idSse, idRotulo, onGuardado, onCerrar }: {
   }
 
   return (
-    <div className={styles.overlay} onClick={onCerrar}>
-      <div className={styles.modal} onClick={e => e.stopPropagation()}>
-        <div className={styles.modalHeader}>
-          <h2>Registrar Muestra</h2>
-          <button className={styles.btnCerrar} onClick={onCerrar}>✕</button>
-        </div>
-        <div className={styles.modalBody}>
-          <label className={styles.formLabel}>Tipo de muestra</label>
-          <input
-            className={styles.formInput}
-            placeholder="Ej: Alimento sólido, Agua potable, Cosmético..."
-            value={tipo}
-            onChange={e => setTipo(e.target.value)}
-          />
+    <Modal opened onClose={onCerrar} title="Registrar muestra" centered size="md">
+      <Stack gap="md">
+        <TextInput
+          label="Tipo de muestra"
+          placeholder="Ej: Alimento sólido, Agua potable, Cosmético..."
+          value={tipo}
+          onChange={e => setTipo(e.currentTarget.value)}
+        />
 
-          <label className={styles.formLabel}>Condición de la muestra</label>
-          <select className={styles.formInput} value={condicion} onChange={e => setCondicion(e.target.value)}>
-            {CONDICIONES_MUESTRA.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-          </select>
-          {condicion === 'rechazada' && (
-            <p className={styles.inputHint}>
-              Al rechazarla, esta muestra queda cerrada como rechazada y no continúa el proceso de análisis.
-            </p>
-          )}
+        <Select
+          label="Condición de la muestra"
+          data={CONDICIONES_MUESTRA}
+          value={condicion}
+          onChange={v => setCondicion(v ?? 'apta')}
+          allowDeselect={false}
+        />
+        {condicion === 'rechazada' && (
+          <Alert color="red" variant="light" icon={<IconAlertTriangle size={18} />}>
+            Al rechazarla, esta muestra queda cerrada como rechazada y no continúa el proceso de análisis.
+          </Alert>
+        )}
 
-          <label className={styles.formLabel}>Observaciones{condicion !== 'apta' ? ' *' : ''}</label>
-          <textarea
-            className={styles.formTextarea}
-            rows={3}
-            value={observacion}
-            onChange={e => setObservacion(e.target.value)}
-            placeholder="Condición de llegada, temperatura, cantidad, etc."
-          />
-          {error && <p className={styles.error}>{error}</p>}
-        </div>
-        <div className={styles.modalFooter}>
-          <button className={styles.btnSecundario} onClick={onCerrar}>Cancelar</button>
-          <button
-            className={condicion === 'rechazada' ? styles.btnAccionRojo : styles.btnPrimario}
-            onClick={guardar}
-            disabled={guardando}
-          >
-            {guardando ? 'Registrando...' : condicion === 'rechazada' ? 'Rechazar muestra' : 'Registrar muestra'}
-          </button>
-        </div>
-      </div>
-    </div>
+        <Textarea
+          label={`Observaciones${condicion !== 'apta' ? ' *' : ''}`}
+          placeholder="Condición de llegada, temperatura, cantidad, etc."
+          autosize minRows={3}
+          value={observacion}
+          onChange={e => setObservacion(e.currentTarget.value)}
+        />
+
+        {error && <Alert color="red" variant="light">{error}</Alert>}
+
+        <Group justify="flex-end">
+          <Button variant="default" onClick={onCerrar} disabled={guardando}>Cancelar</Button>
+          <Button color={condicion === 'rechazada' ? 'red' : undefined} onClick={guardar} loading={guardando}>
+            {condicion === 'rechazada' ? 'Rechazar muestra' : 'Registrar muestra'}
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
   )
 }
