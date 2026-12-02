@@ -28,6 +28,15 @@
     <!-- Logo institucional para el encabezado de los PDFs. Como recurso embebido, va dentro
          de la DLL y no depende del directorio de trabajo con el que corra el servidor. -->
     <EmbeddedResource Include="Assets\logo.png" />
+
+    <!-- Firmas escaneadas de los responsables, para estampar en los PDFs ya aprobados en el
+         sistema. Se guardan las 4 (Marta Gaido, Daniela Ramirez, Laura Ortiz, Luciana Ortiz) pero
+         por ahora solo la de Marta Gaido está activa en PdfEstilo — las demás quedan listas para
+         cuando se sumen más firmantes reales al circuito. -->
+    <EmbeddedResource Include="Assets\Firmas\marta_gaido.png" />
+    <EmbeddedResource Include="Assets\Firmas\daniela_ramirez.png" />
+    <EmbeddedResource Include="Assets\Firmas\laura_ortiz.png" />
+    <EmbeddedResource Include="Assets\Firmas\luciana_ortiz.png" />
   </ItemGroup>
 
 </Project>

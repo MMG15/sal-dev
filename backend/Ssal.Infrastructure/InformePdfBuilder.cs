@@ -71,6 +71,8 @@ public static class InformePdfBuilder
                         "Todos los análisis listados fueron validados por el Responsable de Área correspondiente antes de la emisión de este informe."
                     ).FontSize(8.5f).Italic().FontColor(Colors.Grey.Darken1);
 
+                    col.Item().PaddingTop(4).Element(PdfEstilo.NotasInforme);
+
                     // ── Firmas digitales ──
                     col.Item().PaddingTop(6).Element(c => PdfEstilo.BloqueFirmas(c, firmantes, ahora));
                 });
