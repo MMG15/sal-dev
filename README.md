@@ -23,7 +23,7 @@ consulta hasta la entrega del informe de resultados.
 - [React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
 - [Vite](https://vitejs.dev/) — bundler y servidor de desarrollo
 - React Router — ruteo de la SPA
-- [Mantine](https://mantine.dev/) — librería de componentes para los módulos rediseñados (Consultas, Presupuestos, SSE, Resultados, Firma); los módulos más antiguos todavía usan CSS Modules propios
+- [Mantine](https://mantine.dev/) — librería de componentes para los módulos rediseñados (Consultas, Presupuestos, SSE, Resultados, Firma, Análisis); los módulos más antiguos todavía usan CSS Modules propios
 
 **Base de datos**
 - PostgreSQL 17
@@ -88,7 +88,7 @@ Usuario administrador de prueba (sembrado automáticamente):
 
 ## Qué está hecho hasta ahora
 
-Los 11 módulos del documento de requisitos están implementados y conectados a backend real;
+Los 12 módulos del documento de requisitos están implementados y conectados a backend real;
 ningún módulo queda como placeholder.
 
 ### Módulos funcionales
@@ -96,19 +96,20 @@ ningún módulo queda como placeholder.
 - **Clientes y Empresas** — alta/edición, datos fiscales (CUIT, condición frente al IVA) y detección de duplicados.
 - **Correo entrante** — bandeja que importa automáticamente las consultas que llegan por mail (IMAP), con botón de revisión manual, triage antes de convertir a Consulta formal, y detección de respuestas del cliente (aceptación/rechazo de presupuesto) por las cabeceras del mail para vincularlas a la consulta original en vez de crear una nueva.
 - **Consultas** — seguimiento por canal de ingreso, cliente/empresa asociada, estado, y aviso de consultas pendientes de respuesta hace más de cierta cantidad de días.
-- **Presupuestos** — armado seleccionando análisis sueltos y/o Paquetes del catálogo, selección de Métodos aplicados, cargo adicional de asesoramiento (consulta / terreno / proceso completo), selector de qué moneda mostrar en el PDF (USD, ARS o ambas), archivos adjuntos propios o tomados de la biblioteca de Documentos institucionales, envío por email con el PDF adjunto.
-- **Análisis** — catálogo organizado en 4 pestañas: análisis individuales (precio, unidad, rango/valor de referencia, método, si es tercerizado), Paquetes (combos con precio propio bonificado), Categorías (norma, tipo y cantidad de muestra) y Métodos (catálogo reutilizable de técnicas/normas/equipos).
+- **Presupuestos** — armado seleccionando análisis sueltos y/o Paquetes del catálogo (el método aplicado viene fijo desde cada análisis, no se vuelve a elegir al presupuestar), cargo adicional de asesoramiento (consulta / terreno / proceso completo), selector de qué moneda mostrar en el PDF (USD, ARS o ambas), archivos adjuntos propios o tomados de la biblioteca de Documentos institucionales, envío por email con el PDF adjunto.
+- **Análisis** — catálogo organizado en 4 pestañas: análisis individuales (precio, unidad, método, límite de detección, referencia normativa y criterio de aceptación, si es tercerizado), Paquetes (combos con precio propio bonificado), Matriz (norma, tipo y cantidad de muestra) y Métodos (catálogo reutilizable de técnicas/normas/equipos).
 - **SSE / Rótulos** — alta de la solicitud de servicio, uno o varios rótulos por SSE (para pedidos con muestras repetidas, con sufijo de letra), numeración de rótulo por día juliano (`AA-DDD-NNN`), registro de muestra (incluyendo rechazo si no llega en condiciones), corrección de rótulo con motivo obligatorio y auditoría completa de cambios.
-- **Resultados** — carga de resultados por análisis (incluyendo los que llegan dentro de un paquete), alerta automática de valores fuera de rango, edición de un valor ya cargado antes de validar, validación o rechazo por el responsable de área, y generación del informe en PDF una vez validados todos los resultados de una muestra.
+- **Resultados** — carga de resultados por análisis (incluyendo los que llegan dentro de un paquete) con fecha de resultado, alerta automática de valores fuera de rango o del valor esperado, edición de un valor ya cargado antes de validar, validación o rechazo por el responsable de área, y generación del informe en PDF una vez validados todos los resultados de una muestra. El informe muestra el detalle normativo completo por análisis (método, límite de detección, referencia normativa, criterio de aceptación) y el pie institucional (certificación IRAM/ISO 9001:2015, notas legales) en los tres documentos oficiales (Presupuesto, SSE e Informe).
 - **Facturación** — registro de la factura emitida en TANGO (número y fecha) vinculada a la SSE; listado de facturas adeudadas agrupadas por cliente y marca de cobro. La anulación con motivo queda pendiente.
-- **Firma digital** — doble validación sobre informes y presupuestos: firma del responsable de cada área (con contraseña) y aprobación final del administrador. Rechazo con motivo y reenvío. Los PDF muestran solo las firmas ya concretadas, con la fecha de emisión del documento; sin aprobación completa salen marcados como borrador.
+- **Firma digital** — doble validación sobre informes y presupuestos: firma del responsable de cada área (con contraseña) y aprobación final del administrador. Rechazo con motivo y reenvío. Los documentos aprobados estampan la firma manuscrita escaneada real de quien firmó; sin aprobación completa salen marcados como borrador.
 - **Usuarios** — alta, modificación, activación/desactivación de cuentas con contraseña temporal, gestión de las cuentas de correo desde las que se importan consultas, biblioteca de Documentos institucionales (certificaciones, procedimientos) reutilizable desde cualquier presupuesto, y registro de auditoría de accesos y acciones críticas.
 - **Portal del cliente** — acceso separado del login interno; el cliente ve el estado de sus muestras y descarga solo los informes ya aprobados.
 
 ### Rediseño visual
 Identidad visual propia del laboratorio. Los módulos más grandes (Consultas, Presupuestos, SSE,
-Resultados, Firma) ya migraron a Mantine, con sidebar agrupado por área, breadcrumbs y búsqueda
-global (Ctrl+K); Clientes, Análisis, Facturación y Usuarios quedan con CSS Modules clásico.
+Resultados, Firma, Análisis) ya migraron a Mantine, con sidebar agrupado por área, breadcrumbs y
+búsqueda global (Ctrl+K); Clientes, Facturación, Usuarios y Portal del cliente quedan con CSS
+Modules clásico.
 
 ### Pendiente
 - Anulación de facturas con motivo (RF-25)
