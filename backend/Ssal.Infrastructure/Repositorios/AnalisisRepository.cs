@@ -56,6 +56,9 @@ public class AnalisisRepository(SsalDbContext db) : IAnalisisRepository
     public async Task<Paquete?> ObtenerPaquetePorIdAsync(int id) =>
         await db.Paquetes.Include(p => p.Items).FirstOrDefaultAsync(p => p.IdPaquete == id);
 
+    public async Task<bool> ExisteCodigoPaqueteAsync(string codigo, int? excluirId) =>
+        await db.Paquetes.AnyAsync(p => p.Codigo == codigo && p.IdPaquete != excluirId);
+
     public async Task<List<Ssal.Domain.Analisis>> ObtenerAnalisisPorIdsAsync(List<int> ids) =>
         await db.Analisis.Where(a => ids.Contains(a.IdAnalisis)).ToListAsync();
 

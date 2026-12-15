@@ -88,6 +88,7 @@ export interface GrupoAnalisis {
 
 export interface PaqueteCatalogo {
   idPaquete: number
+  codigo: string | null
   nombre: string
   area: string
   tipoMuestra: string | null
@@ -313,6 +314,11 @@ export function PresupuestoModal({ consulta, onGuardado, onCerrar }: {
 
   const subtotalAnalisis = Array.from(seleccionados).reduce((sum, id) => sum + (analisisMap[id]?.precioUsd ?? 0), 0)
   const subtotalPaquetes = Array.from(paquetesSeleccionados).reduce((sum, id) => sum + (paquetesMap[id]?.precioUsd ?? 0), 0)
+  const ahorroTotalPaquetes = Array.from(paquetesSeleccionados).reduce((sum, id) => {
+    const p = paquetesMap[id]
+    if (!p) return sum
+    return sum + (p.analisis.reduce((s, a) => s + a.precioUsd, 0) - p.precioUsd)
+  }, 0)
   const totalUsd = subtotalAnalisis + subtotalPaquetes + adicionalNum
   const totalArs = totalUsd * cotizacionNum
 
@@ -407,24 +413,32 @@ export function PresupuestoModal({ consulta, onGuardado, onCerrar }: {
                     </Accordion.Control>
                     <Accordion.Panel>
                       <Stack gap={6}>
-                        {paquetesFiltrados.map(p => (
-                          <Checkbox
-                            key={p.idPaquete}
-                            checked={paquetesSeleccionados.has(p.idPaquete)}
-                            onChange={() => togglePaquete(p.idPaquete)}
-                            label={
-                              <div>
-                                <Group gap={6} wrap="nowrap">
-                                  <Badge size="sm" color={COLOR_AREA[p.area]}>{p.area}</Badge>
-                                  <Text size="sm" fw={500}>{p.nombre}</Text>
-                                  <Text size="sm" c="dimmed" ff="monospace" ml="auto">USD {p.precioUsd.toFixed(2)}</Text>
-                                </Group>
-                                <Text size="xs" c="dimmed" mt={2}>Incluye: {p.analisis.map(a => a.nombre).join(', ')}</Text>
-                              </div>
-                            }
-                            styles={{ body: { width: '100%' }, labelWrapper: { width: '100%' } }}
-                          />
-                        ))}
+                        {paquetesFiltrados.map(p => {
+                          const totalIndividual = p.analisis.reduce((s, a) => s + a.precioUsd, 0)
+                          const ahorro = totalIndividual - p.precioUsd
+                          return (
+                            <Checkbox
+                              key={p.idPaquete}
+                              checked={paquetesSeleccionados.has(p.idPaquete)}
+                              onChange={() => togglePaquete(p.idPaquete)}
+                              label={
+                                <div>
+                                  <Group gap={6} wrap="nowrap">
+                                    <Text size="sm" fw={700} ff="monospace" c="dimmed">{p.codigo ?? p.area}</Text>
+                                    <Text size="sm" fw={500}>{p.nombre}</Text>
+                                    <Text size="sm" c="dimmed" ff="monospace" ml="auto">USD {p.precioUsd.toFixed(2)}</Text>
+                                  </Group>
+                                  <Text size="xs" c="dimmed" mt={2}>Incluye: {p.analisis.map(a => a.nombre).join(', ')}</Text>
+                                  <Text size="xs" mt={2}>
+                                    <Text span c="dimmed">Valor por separado: USD {totalIndividual.toFixed(2)}</Text>
+                                    {ahorro > 0 && <Text span c="teal.7" fw={600}> · Ahorro por paquete: USD {ahorro.toFixed(2)}</Text>}
+                                  </Text>
+                                </div>
+                              }
+                              styles={{ body: { width: '100%' }, labelWrapper: { width: '100%' } }}
+                            />
+                          )
+                        })}
                       </Stack>
                     </Accordion.Panel>
                   </Accordion.Item>
@@ -483,14 +497,24 @@ export function PresupuestoModal({ consulta, onGuardado, onCerrar }: {
                     {Array.from(paquetesSeleccionados).map(id => {
                       const p = paquetesMap[id]
                       if (!p) return null
+                      const totalIndividual = p.analisis.reduce((s, a) => s + a.precioUsd, 0)
+                      const ahorro = totalIndividual - p.precioUsd
                       return (
-                        <Group key={`paquete-${id}`} justify="space-between" wrap="nowrap" py={6} style={{ borderBottom: '1px solid var(--mantine-color-gray-2)' }}>
-                          <Group gap={6} wrap="nowrap">
-                            <ActionIcon variant="subtle" color="gray" size="sm" onClick={() => togglePaquete(id)} aria-label="Quitar"><IconX size={14} /></ActionIcon>
-                            <Text size="sm">{p.nombre} <Text span c="dimmed" size="xs">(paquete)</Text></Text>
+                        <div key={`paquete-${id}`} style={{ borderBottom: '1px solid var(--mantine-color-gray-2)' }}>
+                          <Group justify="space-between" wrap="nowrap" py={6}>
+                            <Group gap={6} wrap="nowrap">
+                              <ActionIcon variant="subtle" color="gray" size="sm" onClick={() => togglePaquete(id)} aria-label="Quitar"><IconX size={14} /></ActionIcon>
+                              <Text size="sm" fw={700} ff="monospace" c="dimmed">{p.codigo ?? p.area}</Text>
+                              <Text size="sm">{p.nombre} <Text span c="dimmed" size="xs">(paquete)</Text></Text>
+                            </Group>
+                            <Text size="sm" ff="monospace" c="dimmed">USD {p.precioUsd.toFixed(2)}</Text>
                           </Group>
-                          <Text size="sm" ff="monospace" c="dimmed">USD {p.precioUsd.toFixed(2)}</Text>
-                        </Group>
+                          {ahorro > 0 && (
+                            <Text size="xs" c="teal.7" fw={600} pl={32} pb={6}>
+                              Valor por separado USD {totalIndividual.toFixed(2)} · Ahorro USD {ahorro.toFixed(2)}
+                            </Text>
+                          )}
+                        </div>
                       )
                     })}
                     {Array.from(seleccionados).map(id => {
@@ -558,6 +582,9 @@ export function PresupuestoModal({ consulta, onGuardado, onCerrar }: {
               <Stack gap={6}>
                 {subtotalPaquetes > 0 && (
                   <Group justify="space-between"><Text size="sm" c="dimmed">Subtotal paquetes</Text><Text size="sm" fw={600} ff="monospace">USD {subtotalPaquetes.toFixed(2)}</Text></Group>
+                )}
+                {ahorroTotalPaquetes > 0 && (
+                  <Group justify="space-between"><Text size="sm" c="teal.7">Ahorro por paquetes</Text><Text size="sm" fw={600} ff="monospace" c="teal.7">− USD {ahorroTotalPaquetes.toFixed(2)}</Text></Group>
                 )}
                 <Group justify="space-between"><Text size="sm" c="dimmed">Subtotal análisis sueltos</Text><Text size="sm" fw={600} ff="monospace">USD {subtotalAnalisis.toFixed(2)}</Text></Group>
                 {adicionalNum > 0 && (

@@ -12,10 +12,21 @@ public class ActualizarPaquete(IAnalisisRepository repo)
         var paquete = await repo.ObtenerPaquetePorIdAsync(id);
         if (paquete is null) return Resultado.Fallido("No encontrado");
 
+        var codigo = cmd.Codigo?.Trim();
+        if (!string.IsNullOrEmpty(codigo))
+        {
+            if (!ValidadorCodigoPaquete.TieneFormatoValido(codigo))
+                return Resultado.Fallido("El código del paquete tiene que tener el formato * seguido de un número (ej. *36).");
+            if (await repo.ExisteCodigoPaqueteAsync(codigo, id))
+                return Resultado.Fallido($"Ya existe un paquete con el código '{codigo}'.");
+        }
+        else codigo = null;
+
         var analisis = await repo.ObtenerAnalisisPorIdsAsync(cmd.IdsAnalisis);
         if (analisis.Count != cmd.IdsAnalisis.Distinct().Count())
             return Resultado.Fallido("Alguno de los análisis seleccionados no existe.");
 
+        paquete.Codigo = codigo;
         paquete.Nombre = cmd.Nombre.Trim();
         paquete.Area = cmd.Area;
         paquete.TipoMuestra = cmd.TipoMuestra;

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo, memo } from 'react'
 import {
   ActionIcon, Alert, Badge, Button, Checkbox, Chip, Group, Modal, NumberInput,
   Paper, ScrollArea, Stack, Table, Text, TextInput, Title,
@@ -16,6 +16,7 @@ interface ItemAnalisis {
 
 interface Paquete {
   idPaquete: number
+  codigo: string | null
   nombre: string
   area: string
   tipoMuestra: string | null
@@ -39,6 +40,39 @@ type FiltroArea = 'todas' | 'MIC' | 'FQ'
 
 const COLOR_AREA: Record<string, string> = { MIC: 'blue', FQ: 'violet' }
 
+// Aislado en su propio componente memoizado: sin esto, cada tecla escrita en cualquier campo
+// del formulario (nombre, norma, etc.) volvía a renderizar esta lista entera (hasta ~40
+// análisis con labels compuestas) en cada pulsación, aunque ninguno de sus datos hubiera
+// cambiado en absoluto.
+const ListaAnalisisPaquete = memo(function ListaAnalisisPaquete({
+  catalogoDelArea, idsSeleccionados, area, onToggle,
+}: {
+  catalogoDelArea: AnalisisCatalogo[]
+  idsSeleccionados: number[]
+  area: string
+  onToggle: (id: number) => void
+}) {
+  if (catalogoDelArea.length === 0) {
+    return <Text size="sm" c="dimmed">No hay análisis activos cargados en el área {area}.</Text>
+  }
+  return (
+    <Paper withBorder radius="md" p="sm">
+      <ScrollArea.Autosize mah={240}>
+        <Stack gap={4}>
+          {catalogoDelArea.map(a => (
+            <Checkbox
+              key={a.idAnalisis}
+              checked={idsSeleccionados.includes(a.idAnalisis)}
+              onChange={() => onToggle(a.idAnalisis)}
+              label={<Text size="sm"><Text span ff="monospace" c="dimmed" size="xs" mr={6}>{a.codigo}</Text>{a.nombre} <Text span c="dimmed" size="xs">(USD {a.precioUsd.toFixed(2)})</Text></Text>}
+            />
+          ))}
+        </Stack>
+      </ScrollArea.Autosize>
+    </Paper>
+  )
+})
+
 export default function PaquetesTab() {
   const [paquetes, setPaquetes] = useState<Paquete[]>([])
   const [catalogo, setCatalogo] = useState<AnalisisCatalogo[]>([])
@@ -52,6 +86,7 @@ export default function PaquetesTab() {
   const [error, setError] = useState('')
 
   const [form, setForm] = useState({
+    codigoNumero: '' as number | '',
     nombre: '', area: 'MIC', tipoMuestra: '', norma: '', cantidadMuestra: '', precioUsd: '' as number | '',
   })
   const [idsSeleccionados, setIdsSeleccionados] = useState<number[]>([])
@@ -84,17 +119,22 @@ export default function PaquetesTab() {
   useEffect(() => { cargar() }, [cargar])
 
   const listaFiltrada = filtroArea === 'todas' ? paquetes : paquetes.filter(p => p.area === filtroArea)
-  const catalogoDelArea = catalogo.filter(a => a.activo && a.area === form.area)
+  const catalogoDelArea = useMemo(
+    () => catalogo.filter(a => a.activo && a.area === form.area),
+    [catalogo, form.area]
+  )
 
   function abrirCrear() {
-    setForm({ nombre: '', area: 'MIC', tipoMuestra: '', norma: '', cantidadMuestra: '', precioUsd: '' })
+    setForm({ codigoNumero: '', nombre: '', area: 'MIC', tipoMuestra: '', norma: '', cantidadMuestra: '', precioUsd: '' })
     setIdsSeleccionados([])
     setError('')
     setModal({ tipo: 'crear' })
   }
 
   function abrirEditar(p: Paquete) {
+    const numeroExistente = p.codigo ? Number(p.codigo.replace('*', '')) : ''
     setForm({
+      codigoNumero: Number.isNaN(numeroExistente) ? '' : numeroExistente,
       nombre: p.nombre,
       area: p.area,
       tipoMuestra: p.tipoMuestra ?? '',
@@ -107,9 +147,9 @@ export default function PaquetesTab() {
     setModal({ tipo: 'editar', item: p })
   }
 
-  function toggleSeleccion(id: number) {
+  const toggleSeleccion = useCallback((id: number) => {
     setIdsSeleccionados(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
-  }
+  }, [])
 
   async function guardar() {
     setError('')
@@ -124,6 +164,7 @@ export default function PaquetesTab() {
     setGuardando(true)
     try {
       const body = {
+        codigo: form.codigoNumero === '' ? null : `*${form.codigoNumero}`,
         nombre: form.nombre.trim(),
         area: form.area,
         tipoMuestra: form.tipoMuestra.trim() || null,
@@ -194,6 +235,7 @@ export default function PaquetesTab() {
           <Table verticalSpacing="sm" horizontalSpacing="md" highlightOnHover styles={{ th: { fontSize: 13, fontWeight: 600 } }}>
             <Table.Thead style={{ background: 'var(--mantine-color-gray-0)' }}>
               <Table.Tr>
+                <Table.Th>Código</Table.Th>
                 <Table.Th>Nombre</Table.Th>
                 <Table.Th>Área</Table.Th>
                 <Table.Th>Tipo de muestra</Table.Th>
@@ -206,6 +248,9 @@ export default function PaquetesTab() {
             <Table.Tbody>
               {listaFiltrada.map(p => (
                 <Table.Tr key={p.idPaquete} style={{ opacity: p.activo ? 1 : 0.55 }}>
+                  <Table.Td>
+                    <Text size="sm" ff="monospace" c={p.codigo ? undefined : 'dimmed'}>{p.codigo ?? '—'}</Text>
+                  </Table.Td>
                   <Table.Td>
                     <Text size="sm" fw={500}>{p.nombre}</Text>
                     {p.norma && <Text size="xs" c="dimmed">{p.norma}</Text>}
@@ -254,42 +299,42 @@ export default function PaquetesTab() {
               </Chip.Group>
             </div>
 
-            <TextInput
-              label="Nombre *"
-              placeholder="Ej: Determinaciones microbiológicas en agua potable"
-              value={form.nombre}
-              onChange={e => setForm(f => ({ ...f, nombre: e.currentTarget.value }))}
-            />
+            <Group grow align="flex-start">
+              <TextInput
+                label="Nombre *"
+                placeholder="Ej: Determinaciones microbiológicas en agua potable"
+                value={form.nombre}
+                onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, nombre: v })) }}
+              />
+              <NumberInput
+                label="Código del paquete"
+                description="Opcional. Se arma solo como * + número."
+                leftSection={<Text size="sm" c="dimmed">*</Text>}
+                min={1}
+                placeholder="36"
+                value={form.codigoNumero}
+                onChange={v => setForm(f => ({ ...f, codigoNumero: v === '' ? '' : Number(v) }))}
+                hideControls
+              />
+            </Group>
 
             <Group grow>
-              <TextInput label="Tipo de muestra" placeholder="Ej: Agua, Alimentos" value={form.tipoMuestra} onChange={e => setForm(f => ({ ...f, tipoMuestra: e.currentTarget.value }))} />
+              <TextInput label="Tipo de muestra" placeholder="Ej: Agua, Alimentos" value={form.tipoMuestra} onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, tipoMuestra: v })) }} />
               <NumberInput label="Precio del paquete (USD) *" min={0} decimalScale={2} placeholder="0.00" value={form.precioUsd} onChange={v => setForm(f => ({ ...f, precioUsd: v === '' ? '' : Number(v) }))} />
             </Group>
 
-            <TextInput label="Norma / referencia" placeholder="Ej: C.A.A. art. N° 982" value={form.norma} onChange={e => setForm(f => ({ ...f, norma: e.currentTarget.value }))} />
+            <TextInput label="Norma / referencia" placeholder="Ej: C.A.A. art. N° 982" value={form.norma} onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, norma: v })) }} />
 
-            <TextInput label="Cantidad de muestra requerida" placeholder="Ej: 400mL en envase estéril" value={form.cantidadMuestra} onChange={e => setForm(f => ({ ...f, cantidadMuestra: e.currentTarget.value }))} />
+            <TextInput label="Cantidad de muestra requerida" placeholder="Ej: 400mL en envase estéril" value={form.cantidadMuestra} onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, cantidadMuestra: v })) }} />
 
             <div>
               <Text size="sm" fw={500} mb={6}>Análisis incluidos * ({idsSeleccionados.length} seleccionados)</Text>
-              {catalogoDelArea.length === 0 ? (
-                <Text size="sm" c="dimmed">No hay análisis activos cargados en el área {form.area}.</Text>
-              ) : (
-                <Paper withBorder radius="md" p="sm">
-                  <ScrollArea.Autosize mah={240}>
-                    <Stack gap={4}>
-                      {catalogoDelArea.map(a => (
-                        <Checkbox
-                          key={a.idAnalisis}
-                          checked={idsSeleccionados.includes(a.idAnalisis)}
-                          onChange={() => toggleSeleccion(a.idAnalisis)}
-                          label={<Text size="sm"><Text span ff="monospace" c="dimmed" size="xs" mr={6}>{a.codigo}</Text>{a.nombre} <Text span c="dimmed" size="xs">(USD {a.precioUsd.toFixed(2)})</Text></Text>}
-                        />
-                      ))}
-                    </Stack>
-                  </ScrollArea.Autosize>
-                </Paper>
-              )}
+              <ListaAnalisisPaquete
+                catalogoDelArea={catalogoDelArea}
+                idsSeleccionados={idsSeleccionados}
+                area={form.area}
+                onToggle={toggleSeleccion}
+              />
             </div>
 
             {error && <Alert color="red" variant="light">{error}</Alert>}

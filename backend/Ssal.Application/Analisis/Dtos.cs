@@ -65,17 +65,27 @@ public record GrupoCreadoDto(int IdGrupo);
 
 // Para el selector de presupuesto: solo paquetes activos, con el detalle de qué análisis incluyen.
 public record PaqueteConAnalisisDto(
-    int IdPaquete, string Nombre, string Area, string? TipoMuestra, string? Norma,
+    int IdPaquete, string? Codigo, string Nombre, string Area, string? TipoMuestra, string? Norma,
     string? CantidadMuestra, decimal PrecioUsd, IReadOnlyList<ItemAnalisisDto> Analisis);
 
 // Para la pantalla de gestión: todos los paquetes, incluyendo inactivos.
 public record PaqueteDetalleDto(
-    int IdPaquete, string Nombre, string Area, string? TipoMuestra, string? Norma,
+    int IdPaquete, string? Codigo, string Nombre, string Area, string? TipoMuestra, string? Norma,
     string? CantidadMuestra, decimal PrecioUsd, bool Activo, IReadOnlyList<ItemAnalisisDto> Analisis);
 
 public record GuardarPaqueteCommand(
-    string Nombre, string Area, string? TipoMuestra, string? Norma, string? CantidadMuestra,
+    string? Codigo, string Nombre, string Area, string? TipoMuestra, string? Norma, string? CantidadMuestra,
     decimal PrecioUsd, List<int> IdsAnalisis);
+
+// Código corto del paquete: asterisco + número (ej. "*36"), para identificarlo de un vistazo
+// en la selección de presupuesto en vez del badge de área.
+public static partial class ValidadorCodigoPaquete
+{
+    public static bool TieneFormatoValido(string codigo) => RegexCodigo().IsMatch(codigo);
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^\*\d+$")]
+    private static partial System.Text.RegularExpressions.Regex RegexCodigo();
+}
 
 // ─── Métodos ────────────────────────────────────────────────────────────────
 // Norma + equipo + sensibilidad + condiciones de un análisis. Catálogo reutilizable: antes era

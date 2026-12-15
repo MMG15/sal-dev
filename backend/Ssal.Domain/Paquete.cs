@@ -19,6 +19,12 @@ public class Paquete
     [MaxLength(200)]
     public string Nombre { get; set; } = string.Empty;
 
+    // Código corto de identificación del paquete en pantalla (ej. "*36"). Formato: asterisco +
+    // número, validado en el caso de uso (CrearPaquete/ActualizarPaquete), no acá. Opcional.
+    [Column("codigo")]
+    [MaxLength(20)]
+    public string? Codigo { get; set; }
+
     [Column("area")]
     [MaxLength(10)]
     public string Area { get; set; } = "MIC"; // MIC | FQ

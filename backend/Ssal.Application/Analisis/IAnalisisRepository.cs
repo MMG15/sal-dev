@@ -35,6 +35,8 @@ public interface IAnalisisRepository
 
     Task<Ssal.Domain.Paquete?> ObtenerPaquetePorIdAsync(int id);
 
+    Task<bool> ExisteCodigoPaqueteAsync(string codigo, int? excluirId);
+
     Task<List<Ssal.Domain.Analisis>> ObtenerAnalisisPorIdsAsync(List<int> ids);
 
     void AgregarPaquete(Ssal.Domain.Paquete paquete);

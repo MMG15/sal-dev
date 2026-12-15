@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Ssal.Application.Portal;
 
 namespace Ssal.Api.Controllers;
@@ -26,6 +27,7 @@ public class PortalController(
     // ─── POST /api/portal/login ───────────────────────────────────────────
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest req)
     {
         var resultado = await iniciarSesion.EjecutarAsync(req.Email, req.Password);

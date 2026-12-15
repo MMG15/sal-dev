@@ -39,6 +39,14 @@ repositorio) → `Ssal.Infrastructure` (EF Core, MailKit, QuestPDF — implement
 - Documento de requisitos del proyecto en [`documentos/ssal.md`](documentos/ssal.md) (RF, casos de uso, roles, diagramas)
 - Matriz de permisos por rol y usuarios de prueba en [`documentos/PERMISOS_TEMPORAL.md`](documentos/PERMISOS_TEMPORAL.md)
 
+**Robustez operativa**
+- Manejo global de excepciones (`IExceptionHandler` + `ProblemDetails`) — ninguna excepción no controlada expone detalles internos
+- Endpoint `/health` con verificación real de conexión a la base
+- Rate limiting en los endpoints de login (interno y portal del cliente): 5 intentos por minuto por IP
+- Logging centralizado con [Serilog](https://serilog.net/) — consola + archivo con rotación diaria (`backend/logs/`)
+- Tests automatizados de backend (xUnit) en `backend/Ssal.Application.Tests`, cubriendo los casos de uso más críticos (login, numeración y corrección de rótulos, validadores)
+- CI en GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): build + tests del backend y build + chequeo de tipos del frontend en cada push/PR a `main`
+
 ---
 
 ## Cómo levantar el proyecto en local
@@ -98,7 +106,7 @@ ningún módulo queda como placeholder.
 - **Consultas** — seguimiento por canal de ingreso, cliente/empresa asociada, estado, y aviso de consultas pendientes de respuesta hace más de cierta cantidad de días.
 - **Presupuestos** — armado seleccionando análisis sueltos y/o Paquetes del catálogo (el método aplicado viene fijo desde cada análisis, no se vuelve a elegir al presupuestar), cargo adicional de asesoramiento (consulta / terreno / proceso completo), selector de qué moneda mostrar en el PDF (USD, ARS o ambas), archivos adjuntos propios o tomados de la biblioteca de Documentos institucionales, envío por email con el PDF adjunto.
 - **Análisis** — catálogo organizado en 4 pestañas: análisis individuales (precio, unidad, método, límite de detección, referencia normativa y criterio de aceptación, si es tercerizado), Paquetes (combos con precio propio bonificado), Matriz (norma, tipo y cantidad de muestra) y Métodos (catálogo reutilizable de técnicas/normas/equipos).
-- **SSE / Rótulos** — alta de la solicitud de servicio, uno o varios rótulos por SSE (para pedidos con muestras repetidas, con sufijo de letra), numeración de rótulo por día juliano (`AA-DDD-NNN`), registro de muestra (incluyendo rechazo si no llega en condiciones), corrección de rótulo con motivo obligatorio y auditoría completa de cambios.
+- **SSE / Rótulos** — alta de la solicitud de servicio, uno o varios rótulos por SSE (para pedidos con muestras repetidas, con sufijo de letra), numeración de rótulo secuencial global (`70000`, `70001`, ...; pedido del laboratorio para reemplazar el esquema anterior por día juliano), registro de muestra (incluyendo rechazo si no llega en condiciones), corrección de rótulo con motivo obligatorio y auditoría completa de cambios.
 - **Resultados** — carga de resultados por análisis (incluyendo los que llegan dentro de un paquete) con fecha de resultado, alerta automática de valores fuera de rango o del valor esperado, edición de un valor ya cargado antes de validar, validación o rechazo por el responsable de área, y generación del informe en PDF una vez validados todos los resultados de una muestra. El informe muestra el detalle normativo completo por análisis (método, límite de detección, referencia normativa, criterio de aceptación) y el pie institucional (certificación IRAM/ISO 9001:2015, notas legales) en los tres documentos oficiales (Presupuesto, SSE e Informe).
 - **Facturación** — registro de la factura emitida en TANGO (número y fecha) vinculada a la SSE; listado de facturas adeudadas agrupadas por cliente y marca de cobro. La anulación con motivo queda pendiente.
 - **Firma digital** — doble validación sobre informes y presupuestos: firma del responsable de cada área (con contraseña) y aprobación final del administrador. Rechazo con motivo y reenvío. Los documentos aprobados estampan la firma manuscrita escaneada real de quien firmó; sin aprobación completa salen marcados como borrador.
@@ -116,4 +124,6 @@ Modules clásico.
 - Facturación centralizada de varias SSE (RF-28)
 - Ingreso de consultas por WhatsApp (camino de implementación ya investigado, bloqueado hasta contar con el número de WhatsApp Business del laboratorio)
 - Validar el modelo de Análisis contra PDF reales de alimentos (hoy solo validado con pedidos de agua)
-- Despliegue a producción en el servidor del laboratorio (plan de 6 etapas ya definido, pospuesto a propósito hasta terminar de ajustar el producto con el personal real del laboratorio)
+- Tests automatizados de frontend (Vitest) — pendiente de instalación
+- Que un análisis pueda corresponder a varias muestras, cada una con su propio rótulo interno
+- Despliegue a producción en los servidores de la universidad (requisitos de sistema/servidor ya relevados; falta definir con el equipo de informática de la UCCuyo el tipo de servidor disponible)

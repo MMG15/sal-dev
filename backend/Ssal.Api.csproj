@@ -20,6 +20,11 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="9.0.4" />
+    <PackageReference Include="Serilog.AspNetCore" Version="11.0.1" />
+    <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
+    <PackageReference Include="System.Text.Json" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup>
@@ -35,6 +40,7 @@
     <Compile Remove="Ssal.Domain\**\*.cs" />
     <Compile Remove="Ssal.Application\**\*.cs" />
     <Compile Remove="Ssal.Infrastructure\**\*.cs" />
+    <Compile Remove="Ssal.Application.Tests\**\*.cs" />
   </ItemGroup>
 
 </Project>

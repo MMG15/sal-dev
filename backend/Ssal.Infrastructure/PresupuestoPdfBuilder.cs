@@ -123,8 +123,32 @@ public static class PresupuestoPdfBuilder
                                 var detalle = new List<string>();
                                 if (!string.IsNullOrWhiteSpace(p.Paquete.Norma)) detalle.Add($"Norma: {p.Paquete.Norma}");
                                 if (!string.IsNullOrWhiteSpace(p.Paquete.CantidadMuestra)) detalle.Add($"Muestra: {p.Paquete.CantidadMuestra}");
-                                detalle.Add($"Incluye: {string.Join(", ", p.Paquete.Items.Select(i => i.Analisis.Nombre))}");
-                                c.Item().Text(string.Join(" · ", detalle)).FontSize(7.8f).FontColor(Colors.Grey.Darken1);
+                                if (detalle.Count > 0)
+                                    c.Item().Text(string.Join(" · ", detalle)).FontSize(7.8f).FontColor(Colors.Grey.Darken1);
+
+                                c.Item().PaddingTop(2).Text("Incluye:").FontSize(7.8f).FontColor(Colors.Grey.Darken1).SemiBold();
+                                var analisisPaquete = p.Paquete.Items.OrderBy(i => i.Analisis.Nombre).ToList();
+                                foreach (var itemPaquete in analisisPaquete)
+                                {
+                                    c.Item().Row(r =>
+                                    {
+                                        r.RelativeItem().Text($"•  {itemPaquete.Analisis.Nombre}").FontSize(7.8f).FontColor(Colors.Grey.Darken1);
+                                        r.ConstantItem(60).AlignRight().Text($"USD {itemPaquete.Analisis.PrecioUsd:0.00}").FontSize(7.8f).FontColor(Colors.Grey.Darken1);
+                                    });
+                                }
+
+                                var totalIndividual = analisisPaquete.Sum(i => i.Analisis.PrecioUsd);
+                                var ahorroPaquete = totalIndividual - p.PrecioUsdSnapshot;
+                                c.Item().PaddingTop(2).Text(t =>
+                                {
+                                    t.Span("Valor por separado: ").FontSize(7.8f).FontColor(Colors.Grey.Darken1).SemiBold();
+                                    t.Span($"USD {totalIndividual:0.00}").FontSize(7.8f).FontColor(Colors.Grey.Darken1);
+                                    if (ahorroPaquete > 0)
+                                    {
+                                        t.Span("   ·   Ahorro por paquete: ").FontSize(7.8f).FontColor(PdfEstilo.Teal).SemiBold();
+                                        t.Span($"USD {ahorroPaquete:0.00}").FontSize(7.8f).FontColor(PdfEstilo.Teal).SemiBold();
+                                    }
+                                });
                             });
                             table.Cell().Element(PdfEstilo.CeldaTabla).AlignRight().AlignMiddle().Text($"USD {p.PrecioUsdSnapshot:0.00}").FontSize(9);
                         }

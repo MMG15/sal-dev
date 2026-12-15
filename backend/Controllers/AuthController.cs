@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Ssal.Application.Auth;
 
 namespace Ssal.Api.Controllers;
@@ -11,6 +12,7 @@ namespace Ssal.Api.Controllers;
 public class AuthController(IniciarSesion iniciarSesion, CambiarPassword cambiarPassword) : ControllerBase
 {
     [HttpPost("login")]
+    [EnableRateLimiting("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest req)
     {
         var resultado = await iniciarSesion.EjecutarAsync(req.Email, req.Password);

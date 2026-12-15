@@ -24,6 +24,9 @@ frontend/.env.local
 backend/storage/**
 !backend/storage/.gitkeep
 
+# Logs del backend (Serilog, rotación diaria) - no versionar
+backend/logs/
+
 # OS
 .DS_Store
 Thumbs.db

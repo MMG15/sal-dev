@@ -96,12 +96,19 @@ public class SseRepository(SsalDbContext db) : ISseRepository
     public Task<bool> ExisteNumeroRotuloAsync(string numeroUnico) =>
         db.RotulosInternos.AnyAsync(r => r.NumeroUnico == numeroUnico);
 
-    public Task<string?> ObtenerUltimoNumeroRotuloAsync(string prefijo) =>
-        db.RotulosInternos
-            .Where(r => r.NumeroUnico.StartsWith(prefijo))
-            .OrderByDescending(r => r.NumeroUnico)
-            .Select(r => r.NumeroUnico)
-            .FirstOrDefaultAsync();
+    // Numeración secuencial global del rótulo (70000, 70001, ...), sin prefijo de fecha.
+    // Solo unos pocos rótulos existen en todo el sistema, así que basta con traerlos a memoria
+    // para filtrar los numéricos y calcular el máximo (OrderByDescending sobre la columna de
+    // texto no ordena numéricamente).
+    public async Task<int> ObtenerUltimoNumeroSecuencialRotuloAsync()
+    {
+        var numeros = await db.RotulosInternos.Select(r => r.NumeroUnico).ToListAsync();
+        return numeros
+            .Where(n => n.Length > 0 && n.All(char.IsDigit))
+            .Select(int.Parse)
+            .DefaultIfEmpty(69999)
+            .Max();
+    }
 
     public void AgregarRotulo(RotuloInterno rotulo) => db.RotulosInternos.Add(rotulo);
 

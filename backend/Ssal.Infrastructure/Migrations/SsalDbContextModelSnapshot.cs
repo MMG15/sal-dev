@@ -931,6 +931,11 @@ namespace Ssal.Infrastructure.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("cantidad_muestra");
 
+                    b.Property<string>("Codigo")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("codigo");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(200)

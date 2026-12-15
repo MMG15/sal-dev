@@ -169,7 +169,7 @@ export default function GruposTab() {
               label="Matriz *"
               placeholder="Ej: Composición proximal"
               value={formNueva.codigoAgrupador}
-              onChange={e => setFormNueva(f => ({ ...f, codigoAgrupador: e.currentTarget.value }))}
+              onChange={e => { const v = e.currentTarget.value; setFormNueva(f => ({ ...f, codigoAgrupador: v })) }}
             />
             <Select
               label="Área *"
@@ -182,19 +182,19 @@ export default function GruposTab() {
               label="Tipo de muestra"
               placeholder="Ej: Agua, Alimentos, Ambiente"
               value={formNueva.tipoMuestra}
-              onChange={e => setFormNueva(f => ({ ...f, tipoMuestra: e.currentTarget.value }))}
+              onChange={e => { const v = e.currentTarget.value; setFormNueva(f => ({ ...f, tipoMuestra: v })) }}
             />
             <TextInput
               label="Norma / referencia"
               placeholder="Ej: C.A.A. art. N° 982"
               value={formNueva.norma}
-              onChange={e => setFormNueva(f => ({ ...f, norma: e.currentTarget.value }))}
+              onChange={e => { const v = e.currentTarget.value; setFormNueva(f => ({ ...f, norma: v })) }}
             />
             <TextInput
               label="Cantidad de muestra requerida"
               placeholder="Ej: 400mL en envase estéril"
               value={formNueva.cantidadMuestra}
-              onChange={e => setFormNueva(f => ({ ...f, cantidadMuestra: e.currentTarget.value }))}
+              onChange={e => { const v = e.currentTarget.value; setFormNueva(f => ({ ...f, cantidadMuestra: v })) }}
             />
             {errorNueva && <Alert color="red" variant="light">{errorNueva}</Alert>}
             <Group justify="flex-end">
@@ -212,19 +212,19 @@ export default function GruposTab() {
               label="Tipo de muestra"
               placeholder="Ej: Agua, Alimentos, Ambiente"
               value={form.tipoMuestra}
-              onChange={e => setForm(f => ({ ...f, tipoMuestra: e.currentTarget.value }))}
+              onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, tipoMuestra: v })) }}
             />
             <TextInput
               label="Norma / referencia"
               placeholder="Ej: C.A.A. art. N° 982"
               value={form.norma}
-              onChange={e => setForm(f => ({ ...f, norma: e.currentTarget.value }))}
+              onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, norma: v })) }}
             />
             <TextInput
               label="Cantidad de muestra requerida"
               placeholder="Ej: 400mL en envase estéril"
               value={form.cantidadMuestra}
-              onChange={e => setForm(f => ({ ...f, cantidadMuestra: e.currentTarget.value }))}
+              onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, cantidadMuestra: v })) }}
             />
             {error && <Alert color="red" variant="light">{error}</Alert>}
             <Group justify="flex-end">

@@ -56,19 +56,11 @@ public class AsignarRotulo(ISseRepository repo)
             rotulos.Select(r => new RotuloCreadoDto(r.IdRotulo, r.NumeroUnico)).ToList());
     }
 
-    // Numeración por día juliano: AA-DDD-NNN (año de 2 dígitos, día del año 001-366 —
-    // DateTime.DayOfYear ya contempla bisiestos solo—, y un correlativo que arranca de nuevo
-    // cada día). Se usa la hora local porque lo que importa es qué día es en el laboratorio,
-    // no en UTC.
+    // Numeración secuencial global, sin prefijo de fecha: 70000, 70001, 70002...
+    // (pedido del laboratorio; reemplaza el esquema anterior por día juliano AA-DDD-NNN).
     private async Task<string> GenerarNumeroBaseAsync()
     {
-        var hoy = DateTime.Now;
-        var prefijo = $"{hoy:yy}-{hoy.DayOfYear:000}-";
-        var ultimo = await repo.ObtenerUltimoNumeroRotuloAsync(prefijo);
-        // El último rótulo puede tener sufijo de letra (de un pedido con varias muestras
-        // repetidas); hay que recortarlo a sus primeros 3 segmentos antes de pedir el
-        // siguiente correlativo, porque GeneradorCodigoCorrelativo solo entiende ese formato.
-        var ultimoBase = ultimo is null ? null : string.Join("-", ultimo.Split('-').Take(3));
-        return GeneradorCodigoCorrelativo.Siguiente(prefijo, ultimoBase, digitos: 3);
+        var ultimo = await repo.ObtenerUltimoNumeroSecuencialRotuloAsync();
+        return (ultimo + 1).ToString();
     }
 }

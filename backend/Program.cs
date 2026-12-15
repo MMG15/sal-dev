@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using QuestPDF.Infrastructure;
+using Serilog;
 using Ssal.Infrastructure.Data;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -9,11 +10,41 @@ using System.Text;
 
 QuestPDF.Settings.License = LicenseType.Community;
 
+// Logging a archivo (además de consola), con rotación diaria y retención de 30 días —
+// hoy solo salía por consola, así que una falla fuera de horario no dejaba ningún rastro.
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Information()
+    .MinimumLevel.Override("Microsoft.EntityFrameworkCore", Serilog.Events.LogEventLevel.Warning)
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .WriteTo.File("logs/ssal-.log", rollingInterval: RollingInterval.Day, retainedFileCountLimit: 30)
+    .CreateLogger();
+
 var builder = WebApplication.CreateBuilder(args);
+builder.Host.UseSerilog();
 
 // Base de datos PostgreSQL
 builder.Services.AddDbContext<SsalDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Health check: confirma que el proceso responde Y que puede conectarse a la base.
+builder.Services.AddHealthChecks().AddDbContextCheck<SsalDbContext>();
+
+// Rate limiting en los endpoints de login (interno y portal): máximo 5 intentos por minuto
+// por IP, para frenar fuerza bruta sin necesidad de bloquear la cuenta en la base.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("login", httpContext =>
+        System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "sin-ip",
+            factory: _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromMinutes(1),
+                PermitLimit = 5,
+                QueueLimit = 0
+            }));
+});
 
 // Autenticación JWT
 var jwtKey = builder.Configuration["Jwt:Key"]
@@ -58,6 +89,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 
 builder.Services.AddAuthorization();
+
+// Manejo global de errores: cualquier excepción no controlada devuelve un ProblemDetails
+// genérico en vez de tirar un 500 sin cuerpo (y queda registrada en el log, ver abajo).
+builder.Services.AddExceptionHandler<Ssal.Api.Middleware.GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 // CORS: permite que el frontend React en localhost:5173 consuma la API
 builder.Services.AddCors(options =>
@@ -394,9 +430,14 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+app.UseExceptionHandler();
+app.UseSerilogRequestLogging();
+
 app.UseCors("FrontendDev");
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
+app.MapHealthChecks("/health");
 
 app.Run();

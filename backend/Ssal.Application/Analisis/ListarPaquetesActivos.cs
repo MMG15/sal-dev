@@ -18,7 +18,7 @@ public class ListarPaquetesActivos(IAnalisisRepository repo)
 internal static class MapeoPaquetes
 {
     public static PaqueteConAnalisisDto MapConAnalisis(Ssal.Domain.Paquete p) => new(
-        p.IdPaquete, p.Nombre, p.Area, p.TipoMuestra, p.Norma, p.CantidadMuestra, p.PrecioUsd,
+        p.IdPaquete, p.Codigo, p.Nombre, p.Area, p.TipoMuestra, p.Norma, p.CantidadMuestra, p.PrecioUsd,
         p.Items
             .Select(i => i.Analisis)
             .OrderBy(a => a.Codigo)
@@ -26,7 +26,7 @@ internal static class MapeoPaquetes
             .ToList());
 
     public static PaqueteDetalleDto MapDetalle(Ssal.Domain.Paquete p) => new(
-        p.IdPaquete, p.Nombre, p.Area, p.TipoMuestra, p.Norma, p.CantidadMuestra, p.PrecioUsd, p.Activo,
+        p.IdPaquete, p.Codigo, p.Nombre, p.Area, p.TipoMuestra, p.Norma, p.CantidadMuestra, p.PrecioUsd, p.Activo,
         p.Items
             .Select(i => i.Analisis)
             .OrderBy(a => a.Codigo)

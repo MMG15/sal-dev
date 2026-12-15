@@ -24,7 +24,7 @@ public interface ISseRepository
 
     Task<bool> ExisteNumeroRotuloAsync(string numeroUnico);
 
-    Task<string?> ObtenerUltimoNumeroRotuloAsync(string prefijo);
+    Task<int> ObtenerUltimoNumeroSecuencialRotuloAsync();
 
     void AgregarRotulo(Ssal.Domain.RotuloInterno rotulo);
 

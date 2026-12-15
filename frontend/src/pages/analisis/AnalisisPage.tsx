@@ -379,18 +379,18 @@ function CatalogoAnalisisTab() {
                 label="Nombre de la nueva matriz *"
                 placeholder="Ej: Agua mineral"
                 value={form.nuevoGrupo}
-                onChange={e => setForm(f => ({ ...f, nuevoGrupo: e.currentTarget.value }))}
+                onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, nuevoGrupo: v })) }}
               />
             )}
 
             <Group grow>
-              <TextInput label="Código *" placeholder="Ej: MIC-001" value={form.codigo} onChange={e => setForm(f => ({ ...f, codigo: e.currentTarget.value }))} />
+              <TextInput label="Código *" placeholder="Ej: MIC-001" value={form.codigo} onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, codigo: v })) }} />
               <NumberInput label="Precio USD *" min={0} decimalScale={2} placeholder="0.00" value={form.precioUsd} onChange={v => setForm(f => ({ ...f, precioUsd: v === '' ? '' : Number(v) }))} />
             </Group>
 
-            <TextInput label="Nombre *" placeholder="Ej: Recuento total en placa" value={form.nombre} onChange={e => setForm(f => ({ ...f, nombre: e.currentTarget.value }))} />
+            <TextInput label="Nombre *" placeholder="Ej: Recuento total en placa" value={form.nombre} onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, nombre: v })) }} />
 
-            <TextInput label="Unidad de medida" placeholder="Ej: mg/kg, UFC/g, %" value={form.unidad} onChange={e => setForm(f => ({ ...f, unidad: e.currentTarget.value }))} />
+            <TextInput label="Unidad de medida" placeholder="Ej: mg/kg, UFC/g, %" value={form.unidad} onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, unidad: v })) }} />
 
             <Select
               label="Método / norma técnica"
@@ -406,7 +406,7 @@ function CatalogoAnalisisTab() {
               label="Límite de detección del método"
               placeholder="Ej: 1 ufc/mL"
               value={form.limiteDeteccion}
-              onChange={e => setForm(f => ({ ...f, limiteDeteccion: e.currentTarget.value }))}
+              onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, limiteDeteccion: v })) }}
             />
 
             <Textarea
@@ -414,7 +414,7 @@ function CatalogoAnalisisTab() {
               placeholder="Ej: Artículo 982: Agua Potable seg. CAA - Resolución Conjunta SCS y SAByDR N° 22/2021"
               autosize minRows={2}
               value={form.referenciaNormativa}
-              onChange={e => setForm(f => ({ ...f, referenciaNormativa: e.currentTarget.value }))}
+              onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, referenciaNormativa: v })) }}
             />
 
             <Textarea
@@ -423,7 +423,7 @@ function CatalogoAnalisisTab() {
               placeholder="Ej: n=1, c=0, m=500UFC/ml. En caso de superar el límite, se exige higienización y nuevo recuento."
               autosize minRows={2}
               value={form.criterioAceptacion}
-              onChange={e => setForm(f => ({ ...f, criterioAceptacion: e.currentTarget.value }))}
+              onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, criterioAceptacion: v })) }}
             />
 
             <Checkbox
@@ -451,7 +451,7 @@ function CatalogoAnalisisTab() {
             )}
 
             {tipoReferencia === 'esperado' && (
-              <TextInput label="Valor esperado" placeholder="Ej: Ausencia, Negativo" value={form.valorEsperado} onChange={e => setForm(f => ({ ...f, valorEsperado: e.currentTarget.value }))} />
+              <TextInput label="Valor esperado" placeholder="Ej: Ausencia, Negativo" value={form.valorEsperado} onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, valorEsperado: v })) }} />
             )}
 
             {error && <Alert color="red" variant="light">{error}</Alert>}

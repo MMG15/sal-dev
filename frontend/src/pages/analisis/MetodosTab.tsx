@@ -185,7 +185,7 @@ export default function MetodosTab() {
               label="Nombre *"
               placeholder="Ej: Método APHA 9215B"
               value={form.nombre}
-              onChange={e => setForm(f => ({ ...f, nombre: e.currentTarget.value }))}
+              onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, nombre: v })) }}
             />
 
             <div>
@@ -204,7 +204,7 @@ export default function MetodosTab() {
               placeholder="Ej: Norma + equipo + sensibilidad + rango + condiciones especiales"
               autosize minRows={4}
               value={form.descripcion}
-              onChange={e => setForm(f => ({ ...f, descripcion: e.currentTarget.value }))}
+              onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, descripcion: v })) }}
             />
 
             {error && <Alert color="red" variant="light">{error}</Alert>}
