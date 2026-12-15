@@ -94,8 +94,9 @@ public class PresupuestosController(
     [Authorize(Roles = RolesGestion)]
     public async Task<IActionResult> CambiarEstado(int id, [FromBody] CambiarEstadoPresupuestoCommand req)
     {
-        var ok = await cambiarEstado.EjecutarAsync(id, req);
-        if (!ok) return NotFound();
+        var resultado = await cambiarEstado.EjecutarAsync(id, req);
+        if (!resultado.Ok)
+            return resultado.Error == "No encontrado" ? NotFound() : BadRequest(new { error = resultado.Error });
         return NoContent();
     }
 

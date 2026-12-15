@@ -70,7 +70,8 @@ public class ResultadoRepository(SsalDbContext db) : IResultadoRepository
             .ToListAsync();
 
     public Task<Resultado?> ObtenerConAnalisisAsync(int id) =>
-        db.Resultados.Include(x => x.Analisis).FirstOrDefaultAsync(x => x.IdResultado == id);
+        db.Resultados.Include(x => x.Analisis).Include(x => x.Muestra).ThenInclude(m => m.Informe)
+            .FirstOrDefaultAsync(x => x.IdResultado == id);
 
     public Task<Resultado?> ObtenerAsync(int id) => db.Resultados.FirstOrDefaultAsync(x => x.IdResultado == id);
 

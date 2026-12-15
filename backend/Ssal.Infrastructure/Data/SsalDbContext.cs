@@ -46,6 +46,30 @@ public class SsalDbContext(DbContextOptions<SsalDbContext> options) : DbContext(
             .HasIndex(r => r.NumeroUnico)
             .IsUnique();
 
+        // Los códigos correlativos (CF-/SSE-/RPO/INF-/paquete) se generan leyendo el último y
+        // sumando uno, sin lock — bajo pedidos concurrentes dos requests pueden calcular el mismo
+        // número antes de guardar. Estos índices no evitan la carrera en sí, pero convierten una
+        // posible duplicación silenciosa de código en un error explícito al guardar.
+        modelBuilder.Entity<Consulta>()
+            .HasIndex(c => c.Codigo)
+            .IsUnique();
+
+        modelBuilder.Entity<Ssal.Domain.Sse>()
+            .HasIndex(s => s.Codigo)
+            .IsUnique();
+
+        modelBuilder.Entity<Presupuesto>()
+            .HasIndex(p => p.CodigoRpo)
+            .IsUnique();
+
+        modelBuilder.Entity<Informe>()
+            .HasIndex(i => i.Codigo)
+            .IsUnique();
+
+        modelBuilder.Entity<Paquete>()
+            .HasIndex(p => p.Codigo)
+            .IsUnique();
+
         modelBuilder.Entity<AuditoriaSistema>()
             .HasIndex(a => a.Fecha);
 

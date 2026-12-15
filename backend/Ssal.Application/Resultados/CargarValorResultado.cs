@@ -8,6 +8,9 @@ public class CargarValorResultado(IResultadoRepository repo)
         var r = await repo.ObtenerConAnalisisAsync(id);
         if (r is null) return Resultado<ValorCargadoDto>.Fallido("No encontrado");
 
+        if (r.Muestra.Informe is not null)
+            return Resultado<ValorCargadoDto>.Fallido("Esta muestra ya tiene un informe generado; no se puede modificar un resultado ya informado.");
+
         if (string.IsNullOrWhiteSpace(cmd.Valor))
             return Resultado<ValorCargadoDto>.Fallido("El valor no puede estar vacío.");
 

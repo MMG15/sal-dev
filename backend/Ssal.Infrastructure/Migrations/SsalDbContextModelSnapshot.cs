@@ -334,6 +334,9 @@ namespace Ssal.Infrastructure.Migrations
 
                     b.HasKey("IdConsulta");
 
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
                     b.HasIndex("ExternoId")
                         .IsUnique();
 
@@ -818,6 +821,9 @@ namespace Ssal.Infrastructure.Migrations
 
                     b.HasKey("IdInforme");
 
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
                     b.HasIndex("GeneradoPor");
 
                     b.HasIndex("IdMuestra")
@@ -957,6 +963,9 @@ namespace Ssal.Infrastructure.Migrations
                         .HasColumnName("tipo_muestra");
 
                     b.HasKey("IdPaquete");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
 
                     b.ToTable("paquetes");
                 });
@@ -1107,6 +1116,9 @@ namespace Ssal.Infrastructure.Migrations
                         .HasColumnName("tipo_asesoramiento");
 
                     b.HasKey("IdPresupuesto");
+
+                    b.HasIndex("CodigoRpo")
+                        .IsUnique();
 
                     b.HasIndex("CreadoPor");
 
@@ -1508,6 +1520,9 @@ namespace Ssal.Infrastructure.Migrations
                         .HasColumnName("importe_pesos");
 
                     b.HasKey("IdSse");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
 
                     b.HasIndex("CreadoPor");
 
